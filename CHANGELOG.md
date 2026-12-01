@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-01
+
+PR #94, cut from the stats read of 2026-12-01: ~3,500 games a day, Spotify at
+896 loads / 1,622 requests in 24h (36% of the ceiling), playlist cache 74.6%,
+and of 1.25.0's three changes two confirmed (lyric lookups "could not ask"
+39% → 0.8%; share `failed` 13 → 0) and one not (order games over before any
+reveal 32.7% → 35.6%, 85% untouched).
+
+### Added
+
+- **A fake door under "Just me"** (`lib/solo-listen-door.ts`, copy in
+  `lib/setup-copy.ts` as `soloListenDoor`, en and pt). 4,201 of 11,806 order
+  games in the five days to 2026-12-01 ended before a round was revealed and
+  the "Reveal anyway" line did not move it, which by `docs/viral-loop.md`'s
+  own rule is a visitor who did not want this game. A text link under the
+  "No sound" line asks whether they wanted to hear songs; tapped, it says the
+  game is not built and that the tap was counted. Counted as
+  `solo_listen_door:<shown|tapped>` once each per page load (pulse kind
+  `solo_listen_door`, GA4 event of the same name), printed by
+  `npm run stats`. Bar: tapped ÷ shown ≥ 10% after a week.
+
+### Changed
+
+- **The "I made it public — try again" button counts down before it can be
+  pressed** (`RECHECK_HOLD_MS`, 16s, and `recheckHoldSeconds` in
+  `lib/auto-recheck.ts`; `PrivateRecheck` in `components/setup-assist.tsx`;
+  `holdLabel` in `lib/playlist-help.ts`, en/zh/pt). 712 of 1,199 presses in
+  the week were answered from the cached 404 the server replays for
+  `RECHECK_MIN_AGE_MS` — a press that asked nobody. The hold starts on every
+  answer a request brought back about a private link (the host's own refusal,
+  or the page's own check hearing 404), never on the page's memo replay.
+- **`/quiz` opens on the lyric pill** (`QUIZ_CREATE_DEFAULT_KIND` in
+  `types/quiz.ts`). `DEFAULT_QUIZ_KIND` — how a stored quiz or a request
+  naming no kind is read — stays `title`. After the LRCLIB fix a lyric quiz
+  read 2.3 opens and 1.4 finishers per quiz against the duel's 0.9 and 0.3,
+  on 35 lyric quizzes.
+
+### Known gaps
+
+- **The lyric default is short of its written bar.** The bar was 2× the
+  duel's opens per quiz after 100 lyric quizzes; the 30-day window has 263 at
+  1.4×, and the 2.6× is 35 quizzes. Lyric finishers per quiz falling to the
+  duel's 0.3 puts the constant back to `title`.
+- **The quiz `kind` table cannot be read across 2026-12-01**: before it the
+  lyric row is makers who chose it, after it everyone who did not choose.
+- **The fake door must come down once it has answered**, and its 10% bar is a
+  first guess, not a measured one.
+- **`pressed` on the recheck line will fall** with the presses that asked
+  nobody; read `found`, not the total.
+- **Not registered in GA4**: the `solo_listen_door` event's `stage` param
+  needs a custom dimension (Admin → Custom definitions, scope Event).
+
 ## [1.25.0] - 2026-11-26
 
 Everything merged since 1.24.0 (PRs #77–#92) and the five changes of
