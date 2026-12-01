@@ -62,6 +62,33 @@ export const AUTO_RECHECK_DELAY_MS = 30_000;
 export const AUTO_RECHECK_TIMEOUT_MS = 10_000;
 
 /**
+ * How long the "I made it public — try again" button counts down after an
+ * answer about the link, before it can be pressed again.
+ *
+ * The server replays a 404 younger than `RECHECK_MIN_AGE_MS` (15s) without
+ * asking Spotify, and the button used to accept a press inside that window
+ * anyway: 712 of 1,199 presses in the week to 2026-12-01 were answered from
+ * our cache, each a host who was told "give Spotify a few more seconds" for a
+ * press that asked nobody. Counting down on the button turns the press that
+ * follows into one Spotify actually hears. A second longer than the server's
+ * window, because the page's clock starts when the answer arrives and the
+ * server's when it was written.
+ */
+export const RECHECK_HOLD_MS = 16_000;
+
+/**
+ * Whole seconds left on the hold, for the button's label; 0 is "press away".
+ * `until` is null when nothing is held — a refusal the page's own memo
+ * replayed, or a link no answer has come back for.
+ */
+export function recheckHoldSeconds(until: number | null, now: number): number {
+  if (until === null || !Number.isFinite(until)) return 0;
+  const left = Math.ceil((until - now) / 1000);
+  // Bounded above as well: a clock that jumped must not strand the button.
+  return Math.max(0, Math.min(left, Math.ceil(RECHECK_HOLD_MS / 1000)));
+}
+
+/**
  * The longest a check held for a hidden tab may still go out. Past it the host
  * has been away long enough that the refusal on screen is not the thing they
  * came back to.

@@ -327,7 +327,7 @@ describe("the private refusal's recheck", () => {
   it("speaks both languages, and the Chinese is not the English", () => {
     const en = recheckOffer("playlist_not_found", URL, "en")!;
     const zh = recheckOffer("playlist_not_found", URL, "zh")!;
-    for (const k of ["openLabel", "recheckLabel", "checkingLabel"] as const) {
+    for (const k of ["openLabel", "recheckLabel", "checkingLabel", "holdLabel"] as const) {
       expect(en[k]).toBeTruthy();
       expect(zh[k]).toBeTruthy();
       expect(zh[k]).not.toBe(en[k]);

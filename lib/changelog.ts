@@ -54,6 +54,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.0",
+    date: "2026-12-01",
+    headline: "A try-again button that waits for Spotify, and Taste Quizzes that start on lyric questions.",
+    headlineZh: "「再試一次」會先等 Spotify 更新，品味鑒定預設改出歌詞題。",
+    changes: [
+      {
+        kind: "better",
+        text: "When a playlist is refused as private, the \"I made it public — try again\" button now counts down a few seconds before you can press it. Spotify needs that long to notice the change, and a press before then could not get a real answer.",
+        textZh: "歌單被判定為私人時，「我設成公開了，再試一次」按鈕現在會先倒數幾秒才能按。Spotify 需要這點時間才會更新，太早按其實問不到新的結果。",
+      },
+      {
+        kind: "better",
+        text: "Making a Taste Quiz now starts on lyric questions: one line of a song, and your friends pick which of two songs it comes from. The original \"which song is in the playlist\" quiz is one tap away.",
+        textZh: "建立品味鑒定時，現在預設是歌詞題：給一句歌詞，朋友從兩首歌裡選出是哪一首。原本的「哪首歌在歌單裡」題型點一下就能換回來。",
+      },
+      {
+        kind: "new",
+        text: "Playing alone and would rather hear the songs? There is a link under \"Just me\" to tell us. That game is not built yet; every tap is counted and decides whether it gets made.",
+        textZh: "一個人玩、但比較想聽歌來猜？「只有我」底下多了一條連結可以告訴我們。這個玩法還沒做，每一次點擊都會被記下來，用來決定要不要做。",
+      },
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-11-26",
     headline: "A daily challenge, a game for one that starts in a tap, and the site in Portuguese.",

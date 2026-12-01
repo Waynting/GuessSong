@@ -368,6 +368,14 @@ after it against each other, not against the week before.
 | `Order rounds` → `before any reveal` | Baseline for the "Not sure? Reveal anyway" line: 5,623 of 17,221 `order 1` starts (32.7%), 86% untouched, in the week to this date. The line is drawn on round one while nothing has moved. `untouched` falling with `left as dealt` reveals rising is the line working; `untouched` unchanged is a visitor who did not want this game, and the first screen is not the fix |
 | `How games ended, by what the link was` | Stops on this date (above) |
 
+### Added 2026-12-01 — the listening door, the button's hold, the quiz's default kind
+
+| Field | Meaning |
+|---|---|
+| `Hear the songs instead (fake door under "Just me")` | `solo_listen_door:<shown\|tapped>` (`lib/solo-listen-door.ts`). `shown` is a setup page load on which "Just me" was the chosen row, restored or tapped — the visitors alone, and only them; `tapped` is the link under "No sound" asking for a listening game for one, which does not exist. Once each per page load. **The question it exists for**: is the order game's `before any reveal` pile (35.6% of order games, 85% untouched, unmoved by 1.25.0's line) people who came to hear songs? **Bar: 10% after a week.** At or over it, a solo listening game is the thing to build; well under, look at the landing. Read with `--since 2026-12-01`, and take the link down once it has answered |
+| `"made it public" pressed` → `replayed` | Was 712 of 1,199 presses (59%) in the week to this date: the button accepted a press inside the 15s in which the server replays its 404. From this date the button counts down `RECHECK_HOLD_MS` (16s) after every answer a request brought back about a private link, so `replayed` should fall toward zero and `found + missing` hold or rise. `pressed` itself will fall — the presses that asked nobody are gone — so read `found`, not the total |
+| `kind` table (quiz) | `/quiz` opens on the lyric pill from this date (`QUIZ_CREATE_DEFAULT_KIND`). Before it the lyric row was makers who chose it; after it, everyone who did not choose. Never read a window across the day. The read after it: lyric finishers per quiz against title's 0.3 — at or under that and the default goes back. `lyric lookups` and `asked for lyric questions and got the duel` rise with it by construction; `could not ask` staying at a few percent is LRCLIB coping with the extra creations |
+
 **What stepped down on 2026-09-30, and why:**
 
 - `quiz_share:owner:copied` now means only "the share button had no share sheet and fell back to the clipboard". Copy-button taps moved to `quiz_copy:owner:copied`. Before this date the two were one number.

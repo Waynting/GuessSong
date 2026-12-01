@@ -30,6 +30,7 @@
  * was trying to measure.
  */
 
+import { SOLO_LISTEN_DOOR_STAGES, type SoloListenDoorStage } from "@/lib/solo-listen-door";
 import { dayBucket, getKvStore } from "@/lib/kv";
 import { SITE_LOCALES, type AppErrorCode, type SiteLocale } from "@/lib/error-messages";
 import type { LoopSurface } from "@/lib/loop-links";
@@ -1827,6 +1828,16 @@ export const DAILY_DOOR_STAGES: readonly DailyDoorStage[] = ["shown", "tapped"];
 export function recordDailyDoor(stage: DailyDoorStage): Promise<void> {
   if (!DAILY_DOOR_STAGES.includes(stage)) return Promise.resolve();
   return bump(`daily_door:${stage}`);
+}
+
+/**
+ * The setup page's "hear the songs instead" fake door under "Just me"
+ * (lib/solo-listen-door.ts): `shown` once per page load that drew it,
+ * `tapped` once per page load. Bar: tapped ÷ shown ≥ 10% after a week.
+ */
+export function recordSoloListenDoor(stage: SoloListenDoorStage): Promise<void> {
+  if (!SOLO_LISTEN_DOOR_STAGES.includes(stage)) return Promise.resolve();
+  return bump(`solo_listen_door:${stage}`);
 }
 
 /**

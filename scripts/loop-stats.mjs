@@ -1193,6 +1193,26 @@ if (soloFirst + partyAfterSolo + inviteTaps > 0) {
 }
 
 /**
+ * The "hear the songs instead" fake door under "Just me"
+ * (lib/solo-listen-door.ts), up since 2026-12-01.
+ */
+const listenShown = get("solo_listen_door:shown");
+const listenTapped = get("solo_listen_door:tapped");
+if (listenShown + listenTapped > 0) {
+  console.log(
+    `\nHear the songs instead (fake door under "Just me")  shown ${listenShown} · tapped ${listenTapped} (${pct(listenTapped, listenShown).trim()})`
+  );
+  console.log(
+    "  how to read it: `shown` is a setup page where Just me was the chosen row — the visitors\n" +
+      "  alone, and only them; `tapped` asked for a listening game that does not exist. Bar, set\n" +
+      "  2026-12-01: 10% after a week. At or over it, the order game's `before any reveal` pile is\n" +
+      "  people who came to hear songs, and a solo listening game is the thing to build. Well\n" +
+      "  under it, they did not want audio either: look at the landing, not at another game.\n" +
+      "  Read with --since 2026-12-01, and take the link down once it has answered."
+  );
+}
+
+/**
  * RETIRED 2026-11-19 — the setup page's "Today's challenge" fake door. It read
  * 7.8% tapped (1,578 of 20,177) against a 3% bar and the real daily challenge
  * replaced it (the block below). Nothing sends `daily_door:*` any more; the
@@ -1652,9 +1672,11 @@ if (quizCreated + quizOpened + quizStarted + quizCompleted + quizBoard + quizOwn
       );
     }
     console.log(
-      "  how to read it: the kind is the maker's choice, so lyric makers are the keener ones — read\n" +
-        "  its opens per quiz as a floor on the kind's pull, beside title's, and never as a share of\n" +
-        "  all quizzes. Both `opens` columns are ceilings (a reload is a second open), as above."
+      "  how to read it: until 2026-12-01 the page opened on title, so lyric makers were the ones who\n" +
+        "  chose it; from that day it opens on lyric, and the lyric row holds everyone who did not choose.\n" +
+        "  Never read a window across that day. After it, lyric finishers per quiz falling to title's\n" +
+        "  (0.3 before) says the default is not earning it — QUIZ_CREATE_DEFAULT_KIND in types/quiz.ts.\n" +
+        "  Both `opens` columns are ceilings (a reload is a second open), as above."
     );
     const fallback = get("quiz_lyric_fallback");
     if (fallback > 0) {
@@ -1796,6 +1818,7 @@ const RENDERED_PREFIXES = [
   "solo_party:",
   "solo_invite:",
   "daily_door:",
+  "solo_listen_door:",
   "daily:",
   "daily_score:",
   "daily_share:",

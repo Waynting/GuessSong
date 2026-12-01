@@ -10,6 +10,8 @@ import {
   autoRecheckStillWanted,
   ownSubmissionKey,
   readRecheckAnswer,
+  RECHECK_HOLD_MS,
+  recheckHoldSeconds,
   shouldScheduleAutoRecheck,
 } from "@/lib/auto-recheck";
 import { RECHECK_MIN_AGE_MS } from "@/lib/playlist-cache";
@@ -25,6 +27,35 @@ const KEY = "own:https://open.spotify.com/playlist/7axyIwzJZsCS6M9PlwQp1U";
 describe("the page's own recheck of a private refusal", () => {
   it("waits past the server's minimum age, or the 404 it means to go past is replayed", () => {
     expect(AUTO_RECHECK_DELAY_MS).toBeGreaterThan(RECHECK_MIN_AGE_MS);
+  });
+
+  it("holds the button past the window in which the server would replay the 404", () => {
+    // Shorter than the server's window and the press it allows asks nobody;
+    // longer than the page's own check and the countdown outlasts its promise.
+    expect(RECHECK_HOLD_MS).toBeGreaterThan(RECHECK_MIN_AGE_MS);
+    expect(RECHECK_HOLD_MS).toBeLessThan(AUTO_RECHECK_DELAY_MS);
+    const until = 1_000_000;
+    expect(recheckHoldSeconds(null, until)).toBe(0);
+    expect(recheckHoldSeconds(until, until - RECHECK_HOLD_MS)).toBe(16);
+    expect(recheckHoldSeconds(until, until - 15_001)).toBe(16);
+    expect(recheckHoldSeconds(until, until - 1)).toBe(1);
+    expect(recheckHoldSeconds(until, until)).toBe(0);
+    expect(recheckHoldSeconds(until, until + 60_000)).toBe(0);
+    // A clock that jumped back must not strand the button for an hour.
+    expect(recheckHoldSeconds(until, until - 3_600_000)).toBe(16);
+    expect(recheckHoldSeconds(Number.NaN, until)).toBe(0);
+  });
+
+  it("starts the hold from an answer a request brought back, never from the memo's replay", () => {
+    const page = code(read("app/setup-page.tsx"));
+    // Two places: the host's own request refused, and the page's own check refused by Spotify.
+    expect(page.match(/setRecheckHold\(/g)?.length).toBe(2);
+    expect(page).toMatch(/if \(failed\.code === AUTO_RECHECK_CODE\) \{\s*setRecheckHold\(\{ key: submissionKey, until: Date\.now\(\) \+ RECHECK_HOLD_MS \}\);/);
+    expect(page).toMatch(/if \(answer === "still_refused"\) setRecheckHold\(\{ key, until: Date\.now\(\) \+ RECHECK_HOLD_MS \}\);/);
+    // And it is shown for the link it is about only.
+    expect(page).toMatch(/recheckHold && recheckHold\.key === ownSubmissionKey\(playlistUrl\)/);
+    const button = code(read("components/setup-assist.tsx"));
+    expect(button).toMatch(/disabled=\{checking \|\| held > 0\}/);
   });
 
   it("is for the private refusal only", () => {

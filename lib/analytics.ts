@@ -655,6 +655,15 @@ export type AnalyticsEvent =
       params: { outcome: "shared" | "copied" | "dismissed" | "failed" };
     }
   | {
+      /**
+       * The "hear the songs instead" fake door under "Just me"
+       * (`lib/solo-listen-door.ts`). KV's `solo_listen_door:<stage>` is the
+       * authoritative copy.
+       */
+      name: "solo_listen_door";
+      params: { stage: "shown" | "tapped" };
+    }
+  | {
       /** Retired 2026-11-19: the "Today's challenge" fake door, replaced by the real one (lib/daily.ts). Nothing sends it. */
       name: "daily_door";
       params: { stage: "shown" | "tapped" };
