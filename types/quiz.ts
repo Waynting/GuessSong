@@ -118,6 +118,22 @@ export type QuizKind = "title" | "lyric";
 export const QUIZ_KINDS: readonly QuizKind[] = ["title", "lyric"];
 export const DEFAULT_QUIZ_KIND: QuizKind = "title";
 
+/**
+ * The pill `/quiz` opens on — the maker's starting choice, and nothing else.
+ * Not `DEFAULT_QUIZ_KIND`: that one is how a stored quiz or a request with no
+ * kind is *read*, and moving it would turn every quiz made before 2026-11-13
+ * into a lyric quiz with no lines.
+ *
+ * `lyric` since 2026-12-01. In the five days after the LRCLIB pacing fix
+ * (1.25.0) a lyric quiz read 2.3 opens and 1.4 finishers per quiz against the
+ * duel's 0.9 and 0.3 — on 35 lyric quizzes, so a small sample, and the 30 days
+ * that include the broken lookups read 0.7 against 0.5. From this date the
+ * lyric row holds every maker who did not choose, so it is no longer "the
+ * keener makers": read it against its own days after the switch, and put this
+ * back to `title` if lyric finishers per quiz fall to the duel's.
+ */
+export const QUIZ_CREATE_DEFAULT_KIND: QuizKind = "lyric";
+
 export function isQuizKind(value: unknown): value is QuizKind {
   return typeof value === "string" && (QUIZ_KINDS as readonly string[]).includes(value);
 }

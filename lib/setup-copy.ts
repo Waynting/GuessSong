@@ -70,6 +70,11 @@ export interface SetupCopy {
     group: { title: string; sub: string };
     mixed: { title: string; sub: string };
   };
+  /**
+   * The fake door under "Just me" (lib/solo-listen-door.ts): the link, and
+   * what it says once tapped — not built, counted, and what plays clips today.
+   */
+  soloListenDoor: { ask: string; note: string };
   faqs: { q: string; a: string }[];
 
   playlistLabel: string;
@@ -241,6 +246,12 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       solo: { title: "Just me", sub: ORDER_BLURB },
       group: { title: "A group", sub: "Play a clip, everyone shouts the title." },
       mixed: { title: "Everyone's playlists", sub: "Everyone adds a playlist, guess whose song." },
+    },
+    soloListenDoor: {
+      ask: "Rather hear the songs? Guess by listening →",
+      note:
+        "A listening game for one isn't built yet. Your tap was counted, and if enough people ask, " +
+        "it's what gets built next. Today, \"A group\" plays the clips — you can play it alone and score yourself.",
     },
     faqs: [
       {
@@ -441,6 +452,12 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       solo: { title: "Só eu", sub: "Quatro músicas, da mais antiga à mais nova. Sem som — o jogo marca os pontos sozinho." },
       group: { title: "Um grupo", sub: "Toca um trecho, todo mundo grita o nome da música." },
       mixed: { title: "Playlist de cada um", sub: "Cada um adiciona uma playlist; adivinhem de quem é a música." },
+    },
+    soloListenDoor: {
+      ask: "Prefere ouvir as músicas? Adivinhar ouvindo →",
+      note:
+        "O jogo de ouvir para uma pessoa só ainda não existe. Seu toque foi contado e, se bastante gente pedir, " +
+        "é o próximo a ser feito. Por enquanto, \"Um grupo\" toca os trechos — dá para jogar sozinho e marcar os próprios pontos.",
     },
     faqs: [
       {

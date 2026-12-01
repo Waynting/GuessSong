@@ -26,6 +26,7 @@ import {
   AUTO_RECHECK_CODE,
   AUTO_RECHECK_DELAY_MS,
   AUTO_RECHECK_TIMEOUT_MS,
+  RECHECK_HOLD_MS,
   autoRecheckAnswerStillWanted,
   autoRecheckStillWanted,
   ownSubmissionKey,
@@ -36,6 +37,7 @@ import {
 import {
   reportDaily,
   reportGameStart,
+  reportSoloListenDoor,
   reportRefusal,
   reportRefusalRecovered,
   reportStarterThemeRow,
@@ -180,6 +182,7 @@ import {
 } from "@/lib/song-count";
 import { MIXED_MIN_CONTRIBUTORS, startState, type SetupMode } from "@/lib/start-status";
 import { setupForWho, soloRoster, whoFromSetup, type WhoPlaying } from "@/lib/who-playing";
+import { soloListenDoorDrawn } from "@/lib/solo-listen-door";
 
 // `CLIP_DURATIONS` and `MIXED_SAMPLE_COUNTS` were declared here until the form
 // started remembering itself. They are in lib/setup-memory.ts now, because
@@ -338,6 +341,10 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
   // Keyed by the link it is about, so it never speaks for a link the host has
   // since typed over it.
   const [recheckNote, setRecheckNote] = useState<{ note: RecheckNote; key: string } | null>(null);
+  // Until when the recheck button counts down, and for which link: set by
+  // every answer about a private link that a request brought back, so the
+  // next press is one Spotify hears (RECHECK_HOLD_MS in lib/auto-recheck.ts).
+  const [recheckHold, setRecheckHold] = useState<{ key: string; until: number } | null>(null);
   // The submission key a check found public, so "press Start" shows for that
   // link only and goes the moment the field holds another.
   const [recheckFoundKey, setRecheckFoundKey] = useState<string | null>(null);
@@ -583,6 +590,26 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       resetRoom();
     }
     setWho(next);
+  }
+
+  // The "hear the songs instead" fake door under "Just me"
+  // (lib/solo-listen-door.ts): counted once when first drawn and once on its
+  // first tap, per page load. Drawn only once mounted, because the row a
+  // restore lands on is not known before the mount effect has read storage.
+  const soloListenShownRef = useRef(false);
+  const soloListenTappedRef = useRef(false);
+  const [soloListenOpen, setSoloListenOpen] = useState(false);
+  const soloListenDrawn = mounted && soloListenDoorDrawn({ who, singleMode: setupMode === "single" });
+  useEffect(() => {
+    if (!soloListenDrawn || soloListenShownRef.current) return;
+    soloListenShownRef.current = true;
+    reportSoloListenDoor("shown");
+  }, [soloListenDrawn]);
+  function openSoloListenDoor() {
+    setSoloListenOpen(true);
+    if (soloListenTappedRef.current) return;
+    soloListenTappedRef.current = true;
+    reportSoloListenDoor("tapped");
   }
 
   /**
@@ -1150,6 +1177,12 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       lastRejectedRef.current = shouldRememberRejection(e)
         ? { key: submissionKey, failure: failed }
         : null;
+      // A request just came back saying private: the server holds that 404
+      // for 15s whoever asks, so the button counts those down. Not on the
+      // memo's replay above, which no request answered.
+      if (failed.code === AUTO_RECHECK_CODE) {
+        setRecheckHold({ key: submissionKey, until: Date.now() + RECHECK_HOLD_MS });
+      }
       if (recheck && answer === "still_refused") setRecheckNote({ note: "still_refused", key: submissionKey });
       if (recheck && answer === "not_asked") setRecheckNote({ note: "not_asked", key: submissionKey });
       showFailure(failed);
@@ -1339,6 +1372,8 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
     // Anything but Spotify's own 404 — not asked under pressure, too soon,
     // throttled, offline, timed out, empty — says to press the button, rather
     // than leave the promise erased with nothing in its place.
+    // Spotify was asked this second, so a press now would be replayed.
+    if (answer === "still_refused") setRecheckHold({ key, until: Date.now() + RECHECK_HOLD_MS });
     setRecheckNote(
       answer === "still_refused" ? { note: "auto_still_refused", key } : { note: "not_asked", key }
     );
@@ -1749,6 +1784,20 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
                   question cost the guess game's Start button 256px on a
                   390x844 phone and put it well under the fold. */}
               <p className="who-sub">{copy.who[who].sub}</p>
+              {/* A question, not a feature: there is no listening game for
+                  one, and the tap is how we find out whether there should
+                  be (lib/solo-listen-door.ts). Right under the line that
+                  says "no audio", because that line is what it answers. */}
+              {soloListenDrawn &&
+                (soloListenOpen ? (
+                  <p className="who-sub" role="status">{copy.soloListenDoor.note}</p>
+                ) : (
+                  <p className="who-sub">
+                    <button type="button" className="text-link" onClick={openSoloListenDoor}>
+                      {copy.soloListenDoor.ask}
+                    </button>
+                  </p>
+                ))}
             </div>
 
             {setupMode === "single" && (
@@ -2225,6 +2274,11 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
                         // Every note is about one link; under another, say nothing.
                         recheckNote && recheckNote.key === ownSubmissionKey(playlistUrl)
                           ? recheckNote.note
+                          : null
+                      }
+                      holdUntil={
+                        recheckHold && recheckHold.key === ownSubmissionKey(playlistUrl)
+                          ? recheckHold.until
                           : null
                       }
                       onRecheck={() => handleStart({ recheck: true })}

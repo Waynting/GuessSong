@@ -21,7 +21,7 @@ import {
 import { currentQuizSource } from "@/lib/quiz-source";
 import { isEditorialPlaylistLink, isSubmittablePlaylistLink } from "@/lib/spotify-link";
 import {
-  DEFAULT_QUIZ_KIND,
+  QUIZ_CREATE_DEFAULT_KIND,
   QUIZ_MAX_QUESTIONS,
   QUIZ_MIN_QUESTIONS,
   QUIZ_NAME_MAX,
@@ -128,9 +128,10 @@ export function QuizCreate() {
   // (`QUIZ_COUNT_CONTROL`): the same two rules as "Number of Songs" on the
   // party form, so a half-typed "4" on the way to "45" never becomes the count.
   const [count, setCount] = useState(DEFAULT_QUIZ_COUNT_STATE);
-  // What the questions ask. The duel is the default and the control arm:
-  // everything the lyric kind is read against is what this was before it.
-  const [kind, setKind] = useState<QuizKind>(DEFAULT_QUIZ_KIND);
+  // What the questions ask. Opens on the lyric pill since 2026-12-01
+  // (QUIZ_CREATE_DEFAULT_KIND); the duel is one tap away and is still what a
+  // playlist with too few lines is built as.
+  const [kind, setKind] = useState<QuizKind>(QUIZ_CREATE_DEFAULT_KIND);
   const [createdQuiz, setCreatedQuiz] = useState<CreatedQuiz | null>(null);
   // What this device made last time, given back as the panel it was — see
   // lib/quiz-session.ts.
@@ -343,9 +344,10 @@ export function QuizCreate() {
         <div>
           <p className="section-label">{copy.createKindLabel}</p>
           {/* Two pills, one choice: the duel the quiz shipped with, or a line
-              of a lyric. The duel stays the default so the numbers it has
-              always produced stay the baseline the lyric kind is read
-              against (`quiz_kind:*` in npm run stats). */}
+              of a lyric. The page opens on the lyric pill since 2026-12-01
+              (`QUIZ_CREATE_DEFAULT_KIND` in types/quiz.ts has the numbers
+              and what puts it back); read `quiz_kind:*` in npm run stats
+              from that day, not across it. */}
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }} role="group" aria-label={copy.createKindLabel}>
             {(["title", "lyric"] as const).map((k) => (
               <button

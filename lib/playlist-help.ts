@@ -245,6 +245,13 @@ export interface RecheckOffer {
   openLabel: string;
   recheckLabel: string;
   checkingLabel: string;
+  /**
+   * The button while it counts down (`RECHECK_HOLD_MS` in lib/auto-recheck.ts),
+   * with `{seconds}` for what is left. One short line: the label it swaps
+   * with fits one line at 390px, and a longer one made the box jump twice
+   * per countdown. The step above it already says Spotify can be slow.
+   */
+  holdLabel: string;
   /** The line under the buttons, by what the last check did. */
   notes: Record<RecheckNote, string>;
 }
@@ -285,6 +292,7 @@ const RECHECK_COPY: Record<
     openLabel: "Open it in Spotify",
     recheckLabel: "I made it public — try again",
     checkingLabel: "Checking…",
+    holdLabel: "Try again in {seconds}s",
     notes: {
       // AUTO_RECHECK_DELAY_MS is 30s; the copy says so.
       pending: "We'll check again automatically in about 30 seconds.",
@@ -301,6 +309,7 @@ const RECHECK_COPY: Record<
     openLabel: "在 Spotify 打開",
     recheckLabel: "我設成公開了，再試一次",
     checkingLabel: "確認中…",
+    holdLabel: "{seconds} 秒後可以再試",
     notes: {
       pending: "大約半分鐘後會自動再幫你確認一次。",
       auto_checking: "正在再確認一次…",
@@ -317,6 +326,7 @@ const RECHECK_COPY: Record<
     openLabel: "Abrir no Spotify",
     recheckLabel: "Deixei pública — tentar de novo",
     checkingLabel: "Verificando…",
+    holdLabel: "Tente de novo em {seconds}s",
     notes: {
       pending: "Vamos verificar de novo automaticamente em uns 30 segundos.",
       auto_checking: "Verificando de novo…",
@@ -328,6 +338,11 @@ const RECHECK_COPY: Record<
     found: "Agora ela está pública — toque em Começar o jogo.",
   },
 };
+
+/** The counting-down button's label, with the seconds filled in. */
+export function recheckHoldLabel(offer: Pick<RecheckOffer, "holdLabel">, seconds: number): string {
+  return offer.holdLabel.replace("{seconds}", String(seconds));
+}
 
 /** The line that replaces a private refusal once a check found the playlist. */
 export function recheckFoundLine(locale: ErrorLocale): string {

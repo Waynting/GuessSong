@@ -41,6 +41,7 @@ import type { StarterKey } from "@/lib/starter-playlists";
 import type { CountedSetupLocale } from "@/lib/setup-copy";
 import type { SoloStep } from "@/lib/solo-party";
 import type { MusicAgeOutcome, SoloInviteOutcome } from "@/lib/loop-stats";
+import type { SoloListenDoorStage } from "@/lib/solo-listen-door";
 import type { DailyScore, DailyShareOutcome, DailyStage } from "@/lib/daily";
 import type { BestOutcome, StreakBand } from "@/lib/streak";
 import type { ChallengeVerdict } from "@/lib/challenge";
@@ -377,6 +378,15 @@ export function reportQuizSocial(by: QuizShareBy, platform: SocialPlatform): voi
 export function reportSoloInvite(outcome: SoloInviteOutcome): void {
   trackEvent("solo_invite_tapped", { outcome });
   sendPulse({ kind: "solo_invite", outcome });
+}
+
+/**
+ * Call when the "hear the songs instead" fake door under "Just me" is first
+ * drawn, and on its first tap. See `lib/solo-listen-door.ts`.
+ */
+export function reportSoloListenDoor(stage: SoloListenDoorStage): void {
+  trackEvent("solo_listen_door", { stage });
+  sendPulse({ kind: "solo_listen_door", stage });
 }
 
 /**

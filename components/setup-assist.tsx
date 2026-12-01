@@ -19,7 +19,9 @@
  * press landing at once.
  */
 
-import type { PlaylistHelp, RecheckNote, RecheckOffer } from "@/lib/playlist-help";
+import { useEffect, useState } from "react";
+import { recheckHoldSeconds } from "@/lib/auto-recheck";
+import { recheckHoldLabel, type PlaylistHelp, type RecheckNote, type RecheckOffer } from "@/lib/playlist-help";
 import { SETUP_COPY, type SetupCopy } from "@/lib/setup-copy";
 
 export function SetupAssistStyles() {
@@ -298,6 +300,7 @@ export function PrivateRecheck({
   offer,
   checking,
   note,
+  holdUntil,
   onRecheck,
 }: {
   offer: RecheckOffer;
@@ -305,16 +308,36 @@ export function PrivateRecheck({
   checking: boolean;
   /** The line under the buttons, or none. */
   note: RecheckNote | null;
+  /** Epoch ms before which a press would ask nobody (lib/auto-recheck.ts), or null. */
+  holdUntil: number | null;
   onRecheck: () => void;
 }) {
+  // The countdown is the button's own: one tick a second while it is held and
+  // none otherwise, read off the clock each time so a tab that slept catches
+  // up on its first tick back.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (holdUntil === null) return;
+    setNow(Date.now());
+    if (holdUntil <= Date.now()) return;
+    const timer = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= holdUntil) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [holdUntil]);
+  const held = checking ? 0 : recheckHoldSeconds(holdUntil, now);
   return (
     <>
       <div className="recheck-row">
         <a className="recheck-btn" href={offer.openHref} target="_blank" rel="noopener">
           {offer.openLabel} ↗
         </a>
-        <button type="button" className="recheck-btn primary" disabled={checking} onClick={onRecheck}>
-          {checking ? offer.checkingLabel : offer.recheckLabel}
+        {/* The label is not a live region: a screen reader hearing a number
+            every second is worse than one that finds the button ready. */}
+        <button type="button" className="recheck-btn primary" disabled={checking || held > 0} onClick={onRecheck}>
+          {checking ? offer.checkingLabel : held > 0 ? recheckHoldLabel(offer, held) : offer.recheckLabel}
         </button>
       </div>
       {/* Mounted with the refusal box, so its first line is read as part of
