@@ -153,7 +153,7 @@ describe("parsePulse — what the link was (2026-11-10)", () => {
 
 describe("parsePulse — which starter list (2026-11-10)", () => {
   it("keeps a declared key, drops an undeclared one, and leaves a body without one unchanged", () => {
-    for (const starter of ["party_hits", "reggaeton", "decades"] as const) {
+    for (const starter of ["party_hits", "reggaeton", "decades", "classics"] as const) {
       expect(parsePulse({ kind: "game_started", hostGameIndex: 2, source: "recent", starter })).toEqual({
         kind: "game_started",
         hostGameIndex: 2,

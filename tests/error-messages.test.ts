@@ -435,8 +435,8 @@ describe("an artist link, since 2026-11-10", () => {
 
 describe("playlist_link_spotify_other", () => {
   it("says it is a Spotify link, says what to paste instead, and names no playlist Spotify refuses", () => {
-    // Raised for a profile, Liked Songs, a podcast and any other Spotify
-    // page alike (SPOTIFY_OTHER_KINDS in lib/spotify-link.ts), so it is
+    // Raised for a podcast and any other Spotify page alike (a profile and
+    // Liked Songs have their own since 2026-12-02), so it is
     // bucket-neutral: no "open the playlist itself", which has no referent
     // for Liked Songs or a podcast.
     const { en, zh } = ERROR_MESSAGES.playlist_link_spotify_other;
@@ -457,6 +457,56 @@ describe("playlist_link_spotify_other", () => {
   });
 });
 
+describe("playlist_link_collection and playlist_link_user", () => {
+  const FORBIDDEN = /This Is|artist's|one of the artist|歌手的歌單|the playlist itself|do artista|a própria playlist/i;
+
+  it("tells a Liked Songs paste it is behind a login, and never that making it public helps", () => {
+    const { en, zh, pt } = ERROR_MESSAGES.playlist_link_collection;
+    expect(en).toMatch(/Liked Songs/);
+    expect(en).toMatch(/login/i);
+    expect(en).toMatch(/playlist of your own/i);
+    expect(zh).toMatch(/已按讚的歌曲/);
+    expect(zh).toMatch(/登入/);
+    expect(zh).toMatch(/歌單/);
+    expect(pt).toMatch(/Músicas Curtidas/);
+    expect(pt).toMatch(/login/i);
+    expect(pt).toMatch(/playlist sua/i);
+    for (const text of [en, zh, pt]) {
+      // Liked Songs have no public setting; the private help would name one.
+      expect(text).not.toMatch(/public|公開|públic/i);
+      expect(text).not.toMatch(FORBIDDEN);
+      expect(placeholders(text)).toEqual([]);
+    }
+  });
+
+  it("sends a profile paste to one of the host's own playlists, never to the ones on the profile", () => {
+    const { en, zh, pt } = ERROR_MESSAGES.playlist_link_user;
+    expect(en).toMatch(/profile/i);
+    expect(en).toMatch(/one of your public playlists/i);
+    expect(zh).toMatch(/個人檔案/);
+    expect(zh).toMatch(/你的/);
+    expect(pt).toMatch(/perfil/i);
+    expect(pt).toMatch(/suas playlists/i);
+    for (const text of [en, zh, pt]) {
+      // `user/spotify` is a profile, and every playlist on it is refused.
+      expect(text).not.toMatch(/on (that|the|this) profile|檔案上的|do perfil|nesse perfil/i);
+      expect(text).not.toMatch(FORBIDDEN);
+      expect(placeholders(text)).toEqual([]);
+    }
+  });
+
+  it("are three different sentences from the coarse one, in every language", () => {
+    for (const locale of ["en", "zh", "pt"] as const) {
+      const said = new Set([
+        ERROR_MESSAGES.playlist_link_collection[locale],
+        ERROR_MESSAGES.playlist_link_user[locale],
+        ERROR_MESSAGES.playlist_link_spotify_other[locale],
+      ]);
+      expect(said.size, locale).toBe(3);
+    }
+  });
+});
+
 describe("isDeterministicPlaylistFailure", () => {
   it("suppresses a retry only for failures the URL itself decides", () => {
     // The whole set, not a sample. A member dropped from it silently restores
@@ -466,6 +516,8 @@ describe("isDeterministicPlaylistFailure", () => {
       "playlist_url_required",
       "invalid_playlist_url",
       "playlist_link_track",
+      "playlist_link_collection",
+      "playlist_link_user",
       "playlist_link_spotify_other",
       "playlist_not_found",
       "album_not_found",
@@ -487,6 +539,8 @@ describe("isDeterministicPlaylistFailure", () => {
       "playlist_url_required",
       "invalid_playlist_url",
       "playlist_link_track",
+      "playlist_link_collection",
+      "playlist_link_user",
       "playlist_link_spotify_other",
       "playlist_not_found",
       "album_not_found",

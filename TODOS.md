@@ -1,46 +1,18 @@
 # TODOS
 
-## Playlist links
-
-### Per-bucket refusal sentences for Liked Songs and profile links
-
-**What:** `playlist_link_collection` ("needs your login; GuessSong can't read it") and `playlist_link_user` ("open one of your playlists and paste that") beside the coarse `playlist_link_spotify_other` sentence.
-
-**Why:** ~104 refusals/day were "anything else" with no split; PR A1 splits them and ships one bucket-neutral sentence. Deferred (CEO 0G E3) until the split says which bucket is large.
-
-**Context:** `unplayableKind` in `lib/spotify-link.ts` already names the buckets; `params.kind` is on the response. Trigger: `spotify_collection` or `spotify_user` is the largest bucket in `npm run stats` a week after A1. Liked Songs cannot be lifted (user auth); profile links can be guided.
-
-**Effort:** M
-**Priority:** P3
-**Depends on:** PR A1 read
-
-## Design
-
-### DESIGN.md for the site
-
-**What:** A design-system file (tokens, type, spacing, motion) for GuessSong, via `/design-consultation`.
-
-**Why:** No DESIGN.md exists; every design review re-derives the palette from CLAUDE.md's "Styling Conventions" prose. The 2026-11-10 design review rated design-system alignment 8/10 with this as the remaining gap.
-
-**Context:** Tokens in use: `#111` bg, `#1a1a1a` cards, `#1DB954` accent, `#888` secondary, Bebas Neue + Outfit, inline `<style>` blocks on the setup and game pages, Tailwind + shadcn elsewhere.
-
-**Effort:** L
-**Priority:** P4
-**Depends on:** None
+## Completed
 
 ### A second order-game starter list
 
-**What:** A second owner-held playlist for the order style (e.g. "One-hit wonders 1970–2010") beside "Hits from every decade".
+**Completed:** unreleased (2026-12-02). "One anthem a year" (`classics`, playlist `0WPk61S8zY69vjFalobX6C`, the owner's), second in the order style so "Just me" still starts on `decades`. Read `host_setup_starter:classics`.
 
-**Why:** One chip under a caption reads thin; two give a choice. Deferred by the design review until the first list has a read.
+### Per-bucket refusal sentences for Liked Songs and profile links
 
-**Context:** `startersFor("order")` already partitions by style; the entry needs an owner-held public playlist id (22 base62 chars, not `37i9`), ≥ 40 dated tracks across many years, no compilations.
+**Completed:** unreleased (2026-12-02). `playlist_link_collection` and `playlist_link_user`, chosen by `unplayableLinkCode` in `lib/spotify-link.ts`. Trigger read on 2026-12-02: Liked Songs 67 and profile 31 of the 147 Spotify-other refusals in seven days — the largest and third of the four Spotify kinds, not of all refusals (`not a link` was 1,010). Read `refusal_recovery:*:wrong_link` against 62.8%.
 
-**Effort:** S
-**Priority:** P4
-**Depends on:** PR A2b read
+### DESIGN.md for the site
 
-## Completed
+**Completed:** unreleased (2026-12-02). `DESIGN.md` at the repo root, written from the tokens in use rather than proposed anew.
 
 ### One-tap "Just me" start from the decades list
 

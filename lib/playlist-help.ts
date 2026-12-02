@@ -167,6 +167,8 @@ export const PLAYLIST_HELP_BY_CODE: Partial<Record<AppErrorCode, PlaylistHelpTop
   playlist_not_found: "private",
   invalid_playlist_url: "wrong_link",
   playlist_link_track: "wrong_link",
+  playlist_link_collection: "wrong_link",
+  playlist_link_user: "wrong_link",
   playlist_link_spotify_other: "wrong_link",
   // An album Spotify has not got. Not `private`: an album has no such setting.
   album_not_found: "wrong_link",

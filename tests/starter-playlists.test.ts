@@ -131,11 +131,12 @@ describe("the list as it ships", () => {
     const keys = STARTER_PLAYLISTS.map((p) => p.starterKey);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of keys) expect(isStarterKey(key), key).toBe(true);
-    expect([...STARTER_KEYS]).toEqual(["party_hits", "reggaeton", "decades"]);
+    expect([...STARTER_KEYS]).toEqual(["party_hits", "reggaeton", "decades", "classics"]);
     expect(startersFor("guess").length).toBeGreaterThan(0);
     expect(startersFor("order").length).toBeGreaterThan(0);
     // The order game's list: 375 dated songs over 62 years on 2026-11-10.
-    expect(startersFor("order").map((p) => p.starterKey)).toEqual(["decades"]);
+    // `decades` first: it is the list a "Just me" Start plays (soloDefaultStarter).
+    expect(startersFor("order").map((p) => p.starterKey)).toEqual(["decades", "classics"]);
     expect(startersFor("order")[0].id).toBe("0RRc1JAhWKFm7QSWGiI5y8");
   });
 

@@ -363,6 +363,8 @@ describe("a link that was never a playlist is named, and counted by what it was"
     for (const code of [
       "playlist_link_album",
       "playlist_link_track",
+      "playlist_link_collection",
+      "playlist_link_user",
       "playlist_link_spotify_other",
     ]) {
       expect(stat(`playlist_refused:${code}`)).toBe(0);
@@ -371,18 +373,18 @@ describe("a link that was never a playlist is named, and counted by what it was"
 
   it("names a Spotify page that is not a playlist, carries the bucket, and never asks Spotify", async () => {
     // Liked Songs, a profile, a podcast: ~104 a day were told their Spotify
-    // link "doesn't look like a Spotify link". One coarse sentence, and the
-    // bucket on the response so a per-kind one can follow without a server
-    // change.
-    const cases: Array<[string, string]> = [
-      ["https://open.spotify.com/collection/tracks", "spotify_collection"],
-      ["https://open.spotify.com/user/someone", "spotify_user"],
-      [`https://open.spotify.com/episode/${playlistId("e")}`, "spotify_show"],
-      ["https://www.spotify.com/download", "spotify_other"],
+    // link "doesn't look like a Spotify link". Liked Songs and a profile
+    // have their own sentence since 2026-12-02; the bucket still rides on
+    // the response, and the count is by bucket whatever the sentence.
+    const cases: Array<[string, string, string]> = [
+      ["https://open.spotify.com/collection/tracks", "spotify_collection", "playlist_link_collection"],
+      ["https://open.spotify.com/user/someone", "spotify_user", "playlist_link_user"],
+      [`https://open.spotify.com/episode/${playlistId("e")}`, "spotify_show", "playlist_link_spotify_other"],
+      ["https://www.spotify.com/download", "spotify_other", "playlist_link_spotify_other"],
     ];
-    for (const [link, kind] of cases) {
+    for (const [link, kind, code] of cases) {
       await expect(loadPlaylist(link), link).rejects.toMatchObject({
-        code: "playlist_link_spotify_other",
+        code,
         status: 400,
         params: { kind },
       });

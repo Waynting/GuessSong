@@ -90,7 +90,7 @@ import type { PlayStyle } from "@/lib/order-game";
  * lib/loop-stats.ts, `starter` on the `game_started` pulse, `starter_key` in
  * GA4. A key, never the playlist id, so a replaced list keeps its series.
  */
-export const STARTER_KEYS = ["party_hits", "reggaeton", "decades"] as const;
+export const STARTER_KEYS = ["party_hits", "reggaeton", "decades", "classics"] as const;
 
 export type StarterKey = (typeof STARTER_KEYS)[number];
 
@@ -175,6 +175,19 @@ export const STARTER_PLAYLISTS: readonly StarterPlaylist[] = [
     game: "order",
     name: "Hits from every decade",
     blurb: "Songs everyone knows, 1960s to now.",
+  },
+  // The order style's second list (2026-12-02, TODOS.md): 48 songs on the
+  // owner's account ("Starter_Playlist" on Spotify), one or two a year from
+  // 1966 to 2024. Seven sat on compilations when it was added and are never
+  // dealt (`usableOrderTracks`), which leaves 41 — just over the 40 the
+  // entry needs, so check the count before taking a song out. Second on
+  // purpose: `soloDefaultStarter` plays the first, and that stays `decades`.
+  {
+    id: "0WPk61S8zY69vjFalobX6C",
+    starterKey: "classics",
+    game: "order",
+    name: "One anthem a year",
+    blurb: "The Beach Boys to Sabrina Carpenter, 1966 to now.",
   },
 ];
 
