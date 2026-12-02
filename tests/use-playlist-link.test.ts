@@ -82,13 +82,15 @@ describe("usePlaylistLinkCheck", () => {
       named: "track",
     });
     expect(type("my party mix").problem).toBe("invalid_playlist_url");
-    // A Spotify page that is not a playlist: the one coarse sentence, so a
+    // A Spotify page that is not a playlist is named for what it is, so a
     // room form no longer says the link "doesn't look like a Spotify link".
     expect(type("https://open.spotify.com/collection/tracks")).toEqual({
       submittable: false,
-      problem: "playlist_link_spotify_other",
+      problem: "playlist_link_collection",
       named: null,
     });
+    expect(type("https://open.spotify.com/user/someone").problem).toBe("playlist_link_user");
+    expect(type("https://open.spotify.com/show/abc").problem).toBe("playlist_link_spotify_other");
     // A cut-off playlist link keeps today's sentence — the true one for it.
     expect(type("https://open.spotify.com/playlist/3cEYpjA9oz9GiPac4AsH4").problem).toBe(
       "invalid_playlist_url"

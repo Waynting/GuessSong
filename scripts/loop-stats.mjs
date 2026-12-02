@@ -375,7 +375,7 @@ if (setupSaid > 0) {
  * round-zero bounces. The order mirrors STARTER_KEYS, newest first; a key
  * this list does not know still prints, after the ones it does.
  */
-const STARTER_KEY_ORDER = ["decades", "party_hits", "reggaeton"];
+const STARTER_KEY_ORDER = ["decades", "classics", "party_hits", "reggaeton"];
 const starterKeys = [...totals.keys()]
   .filter((m) => m.startsWith("host_setup_starter:"))
   .map((m) => m.slice("host_setup_starter:".length))
@@ -2039,7 +2039,7 @@ if (refusals.length > 0) {
     console.log(
       "  the forms that block a wrong link never send it, so this is the party\n" +
         "  form and the quiz only. Liked Songs cannot be lifted (it needs the host's\n" +
-        "  login); a Spotify profile can get its own sentence; a large YouTube row is\n" +
+        "  login); a Spotify profile has its own sentence; a large YouTube row is\n" +
         "  a reason to open that work. Before 2026-11-10 `not a link` held anything\n" +
         "  that was not a Spotify link."
     );

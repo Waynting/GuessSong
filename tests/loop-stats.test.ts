@@ -1430,7 +1430,7 @@ describe("how the playlist got into the field", () => {
 
     it("keys every declared starter and nothing else", () => {
       expect(Object.keys(keys.hostSetupStarter)).toEqual([...STARTER_KEYS]);
-      expect([...STARTER_KEYS]).toEqual(["party_hits", "reggaeton", "decades"]);
+      expect([...STARTER_KEYS]).toEqual(["party_hits", "reggaeton", "decades", "classics"]);
       for (const k of STARTER_KEYS) {
         expect(keys.hostSetupStarter[k]).toBe(`loop:stats:2026-08-09:host_setup_starter:${k}`);
       }

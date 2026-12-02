@@ -333,12 +333,29 @@ export const SPOTIFY_OTHER_KINDS: readonly UnplayableKind[] = [
 ];
 
 /** `Extract`, so a code that leaves the union is a compile error here, not a sentence that stops rendering. */
-export type UnplayableLinkCode = Extract<AppErrorCode, "playlist_link_spotify_other" | "invalid_playlist_url">;
+export type UnplayableLinkCode = Extract<
+  AppErrorCode,
+  "playlist_link_collection" | "playlist_link_user" | "playlist_link_spotify_other" | "invalid_playlist_url"
+>;
 
 /**
- * The sentence for an unplayable paste. One coarse sentence for the four
- * Spotify kinds — a per-kind one waits for the split's read, E3 in
- * TODOS.md — and today's for everything else, the two malformed kinds
+ * The Spotify kinds with a sentence of their own (2026-12-02). The split
+ * read Liked Songs 67 and profiles 31 of the 147 Spotify-other refusals in
+ * the week to that day — two thirds of them, and the two with a remedy
+ * that can be named: Liked Songs sit behind the host's login and have to
+ * be copied into a playlist, a profile has playlists on it. A podcast and
+ * "another Spotify page" keep the coarse sentence; neither has a referent
+ * to point at.
+ */
+const SPOTIFY_KIND_CODES: Partial<Record<UnplayableKind, UnplayableLinkCode>> = {
+  spotify_collection: "playlist_link_collection",
+  spotify_user: "playlist_link_user",
+};
+
+/**
+ * The sentence for an unplayable paste. Liked Songs and a profile have
+ * their own, the other two Spotify kinds share the coarse one, and
+ * everything else keeps `invalid_playlist_url`, the two malformed kinds
  * included: "doesn't look like a playlist or album link" is the truth about
  * a link cut off in a chat. Declared beside the table for the reason
  * `NAMED_LINK_CODES` is: the server (`lib/playlist-cache.ts`) and the forms
@@ -346,7 +363,8 @@ export type UnplayableLinkCode = Extract<AppErrorCode, "playlist_link_spotify_ot
  * the same paste two ways.
  */
 export function unplayableLinkCode(kind: UnplayableKind): UnplayableLinkCode {
-  return SPOTIFY_OTHER_KINDS.includes(kind) ? "playlist_link_spotify_other" : "invalid_playlist_url";
+  if (!SPOTIFY_OTHER_KINDS.includes(kind)) return "invalid_playlist_url";
+  return SPOTIFY_KIND_CODES[kind] ?? "playlist_link_spotify_other";
 }
 
 /**

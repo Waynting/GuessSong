@@ -599,10 +599,25 @@ describe("what an unplayable paste was", () => {
     }
   });
 
-  it("gives the four Spotify kinds the one coarse sentence and everything else today's", () => {
+  it("gives Liked Songs and a profile their own sentence, the other Spotify kinds the coarse one, and everything else today's", () => {
+    const own: Partial<Record<(typeof UNPLAYABLE_KINDS)[number], string>> = {
+      spotify_collection: "playlist_link_collection",
+      spotify_user: "playlist_link_user",
+    };
     for (const kind of UNPLAYABLE_KINDS) {
-      const expected = SPOTIFY_OTHER_KINDS.includes(kind) ? "playlist_link_spotify_other" : "invalid_playlist_url";
+      const expected = SPOTIFY_OTHER_KINDS.includes(kind)
+        ? (own[kind] ?? "playlist_link_spotify_other")
+        : "invalid_playlist_url";
       expect(unplayableLinkCode(kind), kind).toBe(expected);
+    }
+    // `/collection/` wins over `/user/`, so a profile's Liked Songs path is
+    // told about the login, not sent to a profile it is already on.
+    expect(unplayableLinkCode(unplayableKind("https://open.spotify.com/user/someone/collection"))).toBe(
+      "playlist_link_collection"
+    );
+    for (const code of ["playlist_link_collection", "playlist_link_user"] as const) {
+      expect(isAppErrorCode(code)).toBe(true);
+      expect(isDeterministicPlaylistFailure(code)).toBe(true);
     }
     // The malformed kinds are not Spotify-other: a cut-off link is told the
     // truth about itself, not sent for a different link.

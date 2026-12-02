@@ -71,7 +71,10 @@ export type AppErrorCode =
   | "invalid_playlist_url"
   // A real Spotify link to the wrong thing — named, see its entry
   | "playlist_link_track"
-  // A real Spotify link to anything else — a profile, Liked Songs, a podcast
+  // Liked Songs, and a profile — the two Spotify pages with a remedy to name
+  | "playlist_link_collection"
+  | "playlist_link_user"
+  // A real Spotify link to anything else — a podcast, the home page
   | "playlist_link_spotify_other"
   // A short link we could not follow *this time* — retryable, see its entry
   | "playlist_shortlink_unavailable"
@@ -233,18 +236,41 @@ export const ERROR_MESSAGES: Record<AppErrorCode, Record<ErrorLocale, string>> =
    * day were told "that doesn't look like a Spotify playlist or album link"
    * about a link Spotify's own share sheet had just handed them. One
    * sentence for all four buckets (`SPOTIFY_OTHER_KINDS` in
-   * lib/spotify-link.ts), deliberately: it is raised for Liked Songs, which
-   * needs the host's login and cannot be loaded, and for a podcast as much
-   * as for a profile, so it says what to paste instead and names no
-   * referent — "open the playlist itself" would have none. Per-bucket
-   * sentences wait for `playlist_invalid:<kind>` to say which bucket is
-   * large (TODOS.md, E3). The playlist it sends people to is one of their
-   * own or any public one, never an artist's — see above.
+   * lib/spotify-link.ts) until 2026-12-02, and since then for the two with
+   * nothing to point at — a podcast and any other Spotify page — so it
+   * says what to paste instead and names no referent: "open the playlist
+   * itself" would have none. Liked Songs and a profile have their own
+   * sentences, below. The playlist it sends people to is one of their own
+   * or any public one, never an artist's — see above.
    */
   playlist_link_spotify_other: {
     en: "That's a Spotify link, but not a playlist, album or artist. Open a playlist — one of yours, or any public one — tap Share → Copy link, and paste that.",
     zh: "這是 Spotify 的連結，但不是歌單、專輯或歌手。請打開一個歌單（你自己的或任何公開的），按「分享」→「複製連結」再貼上。",
     pt: "Esse é um link do Spotify, mas não de uma playlist, álbum ou artista. Abra uma playlist — sua ou qualquer uma pública —, toque em Compartilhar → Copiar link e cole aqui.",
+  },
+  /**
+   * Liked Songs (`spotify_collection`, 67 of the 147 Spotify-other refusals
+   * in the week to 2026-12-02). They cannot be lifted — the list is behind
+   * the host's Spotify login and this app has none — so the sentence says
+   * that, in those terms, and names the one way through: the same songs in
+   * a playlist. It must not promise that making anything "public" helps;
+   * Liked Songs have no such setting.
+   */
+  playlist_link_collection: {
+    en: "That's your Liked Songs, which only open with your Spotify login — GuessSong has no login, so it can't read them. Add the songs you want to a playlist of your own and paste that playlist's link instead.",
+    zh: "這是你的「已按讚的歌曲」，要登入你的 Spotify 才打得開；GuessSong 不需要登入，所以讀不到。請把想玩的歌加進你自己的歌單，再貼上那個歌單的連結。",
+    pt: "Essas são as suas Músicas Curtidas, que só abrem com o seu login do Spotify — o GuessSong não tem login, então não consegue ler. Coloque as músicas que quiser em uma playlist sua e cole o link dessa playlist.",
+  },
+  /**
+   * A profile (`spotify_user`, 31 in the same week). The remedy is on the
+   * page the host is already looking at, so the sentence points there —
+   * at one of *their* playlists, never "the playlists on that profile":
+   * `user/spotify` is a profile too, and everything on it is editorial.
+   */
+  playlist_link_user: {
+    en: "That's a Spotify profile, not a playlist. Open one of your public playlists, tap Share → Copy link, and paste that.",
+    zh: "這是 Spotify 的個人檔案，不是歌單。請打開你的一個公開歌單，按「分享」→「複製連結」再貼上。",
+    pt: "Esse é um perfil do Spotify, não uma playlist. Abra uma das suas playlists públicas, toque em Compartilhar → Copiar link e cole aqui.",
   },
   /**
    * A short link is followed on the server, and this is the following
@@ -1000,6 +1026,8 @@ const DETERMINISTIC_PLAYLIST_CODES = new Set<AppErrorCode>([
   // A track does not become a playlist on the second press.
   "playlist_link_track",
   // A profile stays a profile, Liked Songs stay behind a login.
+  "playlist_link_collection",
+  "playlist_link_user",
   "playlist_link_spotify_other",
   "playlist_not_found",
   // An album Spotify has not got: nothing the host does to the link changes it.

@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-02
+
+Clears `TODOS.md`, on the stats read of 2026-12-02: ~3,400 games a day,
+Spotify at 1,079 loads / 1,956 requests in 24h (1.81 a load, none refused),
+playlist cache 75.2%, and the listening fake door at 8.5% two days in,
+against a bar of 10% after a week.
+
+### Changed
+
+- **Liked Songs and profile links are refused in their own words**
+  (`playlist_link_collection`, `playlist_link_user` in
+  `lib/error-messages.ts`, en/zh/pt; chosen by `unplayableLinkCode` in
+  `lib/spotify-link.ts`, so the server and the four room forms say the same
+  thing). The split of 2026-11-10 read Liked Songs 67 · profile 31 · another
+  Spotify page 49 · podcast 0 in the week to 2026-12-02; the first two are
+  two thirds of the Spotify-other refusals and the two with a remedy to
+  name. Liked Songs is told it is behind the host's login and to put the
+  songs in a playlist; a profile is sent to one of the host's own public
+  playlists. Both are deterministic and under the `wrong_link` help.
+  `playlist_invalid:<kind>` is counted exactly as before. Read: the
+  `not a playlist link` row of "After a refusal on setup" against 62.8%.
+- **The order style offers a second starter list**, "One anthem a year"
+  (`classics` in `STARTER_KEYS`, `lib/starter-playlists.ts`; en and pt copy in
+  `lib/setup-copy.ts`): 48 songs on the owner's account, 1966 to 2024, 41 of
+  them dealable (seven are on compilations). It is second, so a "Just me"
+  Start on an empty field still plays `decades`. Counted as
+  `host_setup_starter:classics`. No theme row: neither order starter carries
+  a `theme`.
+- **`DESIGN.md`** records the design system the site already uses — tokens,
+  type, spacing, motion — so a design review stops re-deriving it from
+  `CLAUDE.md`'s prose.
+
 ## [1.26.0] - 2026-12-01
 
 PR #94, cut from the stats read of 2026-12-01: ~3,500 games a day, Spotify at

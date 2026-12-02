@@ -378,6 +378,7 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
         blurb: "Old-school reggaetón: Don Omar, Wisin & Yandel, Arcángel.",
       },
       decades: { name: "Hits from every decade", blurb: "Songs everyone knows, 1960s to now." },
+      classics: { name: "One anthem a year", blurb: "The Beach Boys to Sabrina Carpenter, 1966 to now." },
     },
 
     status: {
@@ -591,6 +592,7 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
         blurb: "Reggaetón das antigas: Don Omar, Wisin & Yandel, Arcángel.",
       },
       decades: { name: "Sucessos de todas as décadas", blurb: "Músicas que todo mundo conhece, dos anos 1960 até hoje." },
+      classics: { name: "Um hino por ano", blurb: "De The Beach Boys a Sabrina Carpenter, de 1966 até hoje." },
     },
 
     status: {

@@ -54,6 +54,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.0",
+    date: "2026-12-02",
+    headline: "Clearer answers when you paste Liked Songs or a profile, and a second list for the order game.",
+    headlineZh: "貼上「已按讚的歌曲」或個人檔案時說明更清楚，排序遊戲多了第二份歌單。",
+    changes: [
+      {
+        kind: "better",
+        text: "Pasting your Liked Songs link now tells you why it can't be played (it needs your Spotify login, and GuessSong has none) and what to do instead: put the songs in a playlist and paste that.",
+        textZh: "貼上「已按讚的歌曲」的連結時，現在會說明為什麼不能玩（它需要登入你的 Spotify，而 GuessSong 不用登入），以及該怎麼做：把歌加進一個歌單，再貼上那個歌單。",
+      },
+      {
+        kind: "better",
+        text: "Pasting a Spotify profile link now says so, and points you to one of your own public playlists.",
+        textZh: "貼上 Spotify 個人檔案的連結時，現在會直接告訴你，並請你改貼自己的公開歌單。",
+      },
+      {
+        kind: "new",
+        text: "\"Put them in order\" has a second ready-made list: \"One anthem a year\", from The Beach Boys to Sabrina Carpenter.",
+        textZh: "排序遊戲多了第二份現成歌單：「One anthem a year」，從 The Beach Boys 到 Sabrina Carpenter，一年一首代表作。",
+      },
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-01",
     headline: "A try-again button that waits for Spotify, and Taste Quizzes that start on lyric questions.",
