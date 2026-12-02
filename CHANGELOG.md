@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-02
+
+Clears `TODOS.md`, on the stats read of 2026-12-02: ~3,400 games a day,
+Spotify at 1,079 loads / 1,956 requests in 24h (1.81 a load, none refused),
+playlist cache 75.2%, and the listening fake door at 8.5% two days in,
+against a bar of 10% after a week.
+
 ### Changed
 
 - **Liked Songs and profile links are refused in their own words**
