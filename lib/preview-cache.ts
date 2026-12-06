@@ -122,27 +122,48 @@ interface PreviewRecord {
    * when they start rotting.
    */
   resolvedAt?: number;
+  /**
+   * Which generation of pickCandidate chose this recording. Absent on every
+   * entry written before the stamp existed, which is what marks it for one
+   * recheck — see "Rechecking a stored pick" below.
+   */
+  picker?: number;
 }
 
 /**
- * NOTE: entries written before the artist/duration picker shipped are still
- * served as hits, so this release's fix reaches only tracks nobody has played
- * yet. Upgrading them needs a picker-generation stamp on the record — which was
- * built here and then backed out, because the mechanism has to answer three
- * things this file makes hard, and getting any of them wrong is worse than the
- * stale pick it repairs:
+ * ## Rechecking a stored pick
  *
- *   - a re-pick must NOT take the `lookup?id=` shortcut in resolveAndStore, or
- *     it re-confirms the very recording under suspicion and stamps it current;
- *   - re-picks must have their own admission budget, or one warm 25-track game
- *     spends a fifth of PREVIEW_MAX_LOOKUPS_PER_MINUTE re-resolving clips that
- *     already play, and every game does this on deploy day;
- *   - it must converge under throttling. Keeping the old URL without stamping
- *     it means the next request tries again, forever, and the retries are what
- *     sustain the throttling.
+ * A `found` entry is held a year and refresh only repairs its URL, so a wrong
+ * recording chosen by an older picker would keep playing under the right
+ * answer card until it expired: measured on 2026-12-06, 5 of 52 clips from the
+ * two starter playlists were a *different song by the same artist* ("Hot N
+ * Cold" played "Low"). Fixing the picker alone reaches only tracks nobody has
+ * played yet, and the starters are the most-played lists on the site.
  *
- * See CHANGELOG 1.2.0 "Known gaps".
+ * So a hit without the current `picker` stamp is rechecked once, and the three
+ * things that made an earlier attempt at this get backed out are answered so:
+ *
+ *   - **It verifies, it does not re-search.** `lookup?id=` returns the stored
+ *     recording's own title and credit, and pickCandidate now refuses a title
+ *     that contradicts the one asked for — so the one-call shortcut can no
+ *     longer re-confirm the recording under suspicion. Only a refused pick
+ *     pays for the full search.
+ *   - **Its own budget** (`RECHECK_MAX_PER_MINUTE`, and `RECHECK_MAX_PER_BATCH`
+ *     per game), never the lookup budget cold tracks need. Fails *closed*: a
+ *     recheck that cannot be counted is skipped, because the clip already
+ *     plays and nothing is lost by waiting.
+ *   - **It converges under throttling.** Cooling down or out of budget means
+ *     the entry is served as it is, with no upstream call at all, and asked
+ *     again by a later game; every answer upstream does give is stamped, so
+ *     no entry is rechecked twice.
+ *
+ * Entries with no iTunes id (Deezer's, and the pre-Phase-1 `{previewUrl}`
+ * shape) are left alone: there is no one-call question to ask about them.
  */
+const PICKER_GENERATION = 2;
+const RECHECK_MAX_PER_MINUTE = 30;
+const RECHECK_MAX_PER_BATCH = 10;
+const RECHECK_BUDGET_KEY = "preview:budget:recheck";
 
 /** Recordings don't change. URL rot is handled by refresh, not by expiry. */
 const FOUND_TTL_SECONDS = 365 * 24 * 60 * 60;
@@ -291,6 +312,23 @@ async function claimLookupBudget(count = 1): Promise<boolean> {
   } catch {
     return true;
   }
+}
+
+/** Fails closed, unlike the claim above — see "Rechecking a stored pick". */
+async function claimRecheckBudget(count: number): Promise<boolean> {
+  if (count <= 0) return false;
+  try {
+    const used = await (await store()).incr(RECHECK_BUDGET_KEY, LOOKUP_WINDOW_SECONDS, count);
+    return used <= RECHECK_MAX_PER_MINUTE;
+  } catch {
+    return false;
+  }
+}
+
+function needsRecheck(record: PreviewRecord | null | undefined): record is PreviewRecord {
+  return Boolean(
+    record?.previewUrl && record.itunesTrackId && record.picker !== PICKER_GENERATION
+  );
 }
 
 /**
@@ -553,8 +591,19 @@ interface SourceQuery {
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
+/**
+ * Latin combining marks only. Spotify says "Cuándo, Cuándo Es?" and "Mirame"
+ * where iTunes says "Cuando, Cuando Es?" and "Mírame", and an accent must not
+ * be what keeps a title out of the title tiers. Recomposed afterwards so that
+ * nothing outside this range (a dakuten, a Hangul syllable) is left split.
+ */
+const LATIN_MARKS = /[\u0300-\u036f]/g;
+
 function normalizeName(value: string): string {
   return value
+    .normalize("NFD")
+    .replace(LATIN_MARKS, "")
+    .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
@@ -670,6 +719,55 @@ function looseName(value: string): string {
   return normalizeName(value.replace(FEAT_PARENTHETICAL, "").replace(QUALIFIER_SUFFIX, ""));
 }
 
+const BRACKETED = /[([][^)\]]*[)\]]/g;
+const DASH_SUFFIX = / [-–—] .*$/;
+/** Run on normalizeName's output, which is letters, digits and single spaces. */
+const NON_LATIN_LETTER = /[^\p{Script=Latin}\p{N} ]/u;
+
+/** The title with every bracket and " - suffix" off: what the song is called. */
+function titleCore(value: string): string {
+  return normalizeName(
+    value.replace(/\s+/g, " ").replace(/&/g, " and ").replace(BRACKETED, " ").replace(DASH_SUFFIX, "")
+  );
+}
+
+/**
+ * Whether a candidate's title says it is a *different song* from the one asked
+ * for — the one case where a title miss is strong evidence after all.
+ *
+ * pickCandidate treats a miss as weak because it usually means "translated":
+ * 小幸運 comes back as "A Little Happiness". But a translation changes script,
+ * and when both titles are in Latin script and share nothing, nobody translated
+ * anything: iTunes answered "Hot N Cold MITCH DB" with the same act's "Low",
+ * and the artist tier played it under Hot N Cold's answer card. Measured on
+ * the starter playlists, that was one clip in ten.
+ *
+ * Deliberately narrow, because a false "contradicts" turns a clip that plays
+ * into silence:
+ *
+ *   - either title outside Latin script → never (translation, or Simplified
+ *     against Traditional);
+ *   - a censored title ("N****s in Paris") → never, it cannot be compared;
+ *   - one core opening with the other ("One Kiss" / "One Kiss (with Dua
+ *     Lipa)", "Hello" / "Hello Goodbye") → no;
+ *   - half the words shared ("Song Pt. 2" / "Song Part 2") → no.
+ */
+function titlesContradict(candidate: string, wanted: string): boolean {
+  if (candidate.includes("*") || wanted.includes("*")) return false;
+  const a = titleCore(candidate);
+  const b = titleCore(wanted);
+  if (!a || !b || a === b) return false;
+  if (NON_LATIN_LETTER.test(a) || NON_LATIN_LETTER.test(b)) return false;
+  // A prefix, not containment anywhere: "Cold" is inside "Hot N Cold" and is
+  // another song, which is the one wrong clip the first cut of this still played.
+  if (`${a} `.startsWith(`${b} `) || `${b} `.startsWith(`${a} `)) return false;
+  const left = new Set(a.split(" "));
+  const right = new Set(b.split(" "));
+  let shared = 0;
+  for (const word of left) if (right.has(word)) shared++;
+  return shared / (left.size + right.size - shared) < 0.5;
+}
+
 interface PickOptions {
   /**
    * Reject anything that cannot be tied to the track we were asked for, by
@@ -742,6 +840,9 @@ function pickCandidate(
     artistOk: artistMatches(c.artistName, artist, askedCredits),
     titleOk: normalizeName(c.trackName ?? "") === wantedTitle,
     looseOk: wantedLoose.length > 0 && looseName(c.trackName ?? "") === wantedLoose,
+    // A different song, by its own title. Only ever read by the tiers that
+    // did not match the title — see titlesContradict.
+    otherSong: titlesContradict(c.trackName ?? "", track),
     drift: durationMs && c.durationMs ? Math.abs(c.durationMs - durationMs) : Infinity,
   }));
   type Scored = (typeof scored)[number];
@@ -758,18 +859,22 @@ function pickCandidate(
     // tier at all and the clock chooses among an artist's own album tracks —
     // which is how "Karma Police - Remastered" resolves to Lucky.
     (s) => s.artistOk && s.looseOk,
-    (s) => s.artistOk,
+    // The right artist under a title we could not match: a translation, a
+    // spelling — but not a title that plainly names another of their songs.
+    // Without that last clause this tier is "any song by the artist", and the
+    // clock then elects whichever of ten album tracks runs closest.
+    (s) => s.artistOk && !s.otherSong,
     // Artist unverifiable — a translated credit. The clock is all that is left,
     // and it is the tier that rescues CJK tracks from their own covers. It
     // stays *above* the bare title on purpose: an exact title whose running
     // time is 52s out is a cover, and the recording asked for is the one whose
     // clock agrees. tests/preview.test.ts pins that ordering.
-    (s) => s.drift <= DURATION_TOLERANCE_MS,
+    (s) => s.drift <= DURATION_TOLERANCE_MS && !s.otherSong,
     // Below here nothing ties the result to what was asked for, which is what
     // `requireVerified` refuses on a query that carried no artist upstream.
     ...(options.requireVerified
       ? []
-      : [(s: Scored) => s.titleOk, (s: Scored) => s.looseOk, () => true]),
+      : [(s: Scored) => s.titleOk, (s: Scored) => s.looseOk, (s: Scored) => !s.otherSong]),
   ];
 
   let match: Candidate | undefined;
@@ -866,12 +971,27 @@ async function queryItunes(
  * is no ranking here for a wrong song to win.
  */
 async function lookupItunes(trackId: number, query: QueryTarget): Promise<SourceOutcome> {
+  return (await lookupItunesPick(trackId, query)).outcome;
+}
+
+/**
+ * The same call, also saying whether the store still lists the id at all.
+ * `empty` alone cannot: it is both "the id was retired" and "the recording it
+ * names is not the song asked for", and a recheck does opposite things on them.
+ */
+async function lookupItunesPick(
+  trackId: number,
+  query: QueryTarget
+): Promise<{ outcome: SourceOutcome; listed: boolean }> {
   const got = await fetchJson(`https://itunes.apple.com/lookup?id=${trackId}`, {
     Accept: "application/json",
   });
-  if (!got.ok) return got.outcome;
+  if (!got.ok) return { outcome: got.outcome, listed: false };
   const results = (got.body as { results?: ItunesResult[] })?.results;
-  return pickCandidate(results?.map(fromItunes), query);
+  return {
+    outcome: pickCandidate(results?.map(fromItunes), query),
+    listed: Array.isArray(results) && results.length > 0,
+  };
 }
 
 /** Deezer's field syntax delimits with double quotes and offers no escape for one. */
@@ -1028,8 +1148,47 @@ function toRecord(resolution: Resolution): PreviewRecord {
     ...(resolution.itunesTrackId ? { itunesTrackId: resolution.itunesTrackId } : {}),
     ...(resolution.deezerTrackId ? { deezerTrackId: resolution.deezerTrackId } : {}),
     ...(resolution.status === "unavailable" ? { confirmed: false } : {}),
+    ...(resolution.status === "found" ? { picker: PICKER_GENERATION } : {}),
     resolvedAt: Date.now(),
   };
+}
+
+/**
+ * One recheck of a pick an older picker made. Assumes the caller has claimed
+ * recheck budget and that `existing` passed needsRecheck.
+ *
+ * Every branch that could not get an answer returns the stored clip unstamped,
+ * so it is asked again another time; every branch that did get one writes the
+ * stamp, so it is never asked twice.
+ */
+async function recheckPick(
+  query: PreviewQuery,
+  key: string,
+  existing: PreviewRecord
+): Promise<PreviewResult> {
+  const asIs = recordToResult(existing);
+  const trackId = existing.itunesTrackId;
+  if (!trackId || (await isCoolingDown("itunes"))) return asIs;
+
+  const { outcome, listed } = await lookupItunesPick(trackId, query);
+  if (outcome.kind === "unavailable") {
+    if (outcome.throttled) await startCooldown("itunes", outcome.retryAfterSeconds);
+    return asIs;
+  }
+  if (outcome.kind === "found" || !listed) {
+    // Confirmed — or retired from the store, which says nothing against a clip
+    // that may well still play. The fresh URL is a free repair.
+    const previewUrl = outcome.kind === "found" ? outcome.previewUrl : existing.previewUrl;
+    await writeRecord(key, { ...existing, previewUrl, picker: PICKER_GENERATION }, "found");
+    return { previewUrl, status: "found" };
+  }
+
+  // The stored recording is a different song. Search again with today's picker.
+  const resolution = await askUpstream(query);
+  if (resolution.status === "unavailable") return asIs;
+  console.log(`[preview-cache] repick key=${key} status=${resolution.status}`);
+  await writeRecord(key, toRecord(resolution), resolution.status);
+  return { previewUrl: resolution.previewUrl, status: resolution.status };
 }
 
 /**
@@ -1101,6 +1260,9 @@ export async function getPreview(
 
   if (existing && !options.refresh) {
     await recordOutcomes({ hits: 1, misses: 0, unavailable: 0 });
+    if (needsRecheck(existing) && !(await isCoolingDown("itunes")) && (await claimRecheckBudget(1))) {
+      return recheckPick(query, key, existing);
+    }
     return recordToResult(existing);
   }
 
@@ -1182,12 +1344,22 @@ export async function getPreviews(
   // Counted per query rather than per key: two tracks sharing a key are two
   // questions the cache answered, and the hit rate is about questions.
   let hitCount = 0;
+  const stale: Array<{ query: PreviewQuery; key: string; record: PreviewRecord }> = [];
+  const staleKeys = new Set<string>();
 
   for (const entry of keyed) {
     const record = byKey.get(entry.key);
     if (record) {
       resolved.set(entry.key, recordToResult(record));
       hitCount++;
+      if (
+        needsRecheck(record) &&
+        stale.length < RECHECK_MAX_PER_BATCH &&
+        !staleKeys.has(entry.key)
+      ) {
+        staleKeys.add(entry.key);
+        stale.push({ ...entry, record });
+      }
     } else if (!seen.has(entry.key)) {
       seen.add(entry.key);
       pending.push(entry);
@@ -1204,9 +1376,9 @@ export async function getPreviews(
 
   let unavailableCount = deferred.length;
   let missCount = 0;
+  const deadline = Date.now() + (options.deadlineMs ?? BATCH_DEADLINE_MS);
 
   if (allowed) {
-    const deadline = Date.now() + (options.deadlineMs ?? BATCH_DEADLINE_MS);
     let next = 0;
     await Promise.all(
       Array.from({ length: Math.min(BATCH_CONCURRENCY, toResolve.length) }, async () => {
@@ -1229,6 +1401,26 @@ export async function getPreviews(
       resolved.set(entry.key, { previewUrl: null, status: "unavailable" });
       unavailableCount++;
     }
+  }
+
+  // Picks an older picker made, rechecked after the cold tracks so they never
+  // wait behind this, and only inside the same deadline. The stored clip is
+  // already in `resolved`, so a recheck that does not run changes nothing.
+  if (
+    stale.length > 0 &&
+    Date.now() < deadline &&
+    !(await isCoolingDown("itunes")) &&
+    (await claimRecheckBudget(stale.length))
+  ) {
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(BATCH_CONCURRENCY, stale.length) }, async () => {
+        while (next < stale.length && Date.now() < deadline) {
+          const entry = stale[next++];
+          resolved.set(entry.key, await recheckPick(entry.query, entry.key, entry.record));
+        }
+      })
+    );
   }
 
   // Deferred tracks are not written to KV: nothing refused them, we simply did

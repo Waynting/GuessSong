@@ -54,6 +54,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.1",
+    date: "2026-12-06",
+    headline: "The song you hear now matches the answer.",
+    headlineZh: "播放的歌和答案終於對得上了。",
+    changes: [
+      {
+        kind: "fixed",
+        text: "Some rounds played a different song by the same artist, so you could guess right and still be told the wrong name. The clip is now checked against the song's title, and songs already played on GuessSong are checked again too.",
+        textZh: "有些回合會播到同一位歌手的另一首歌，明明猜對了，答案卻顯示別的歌名。現在每段試聽都會比對歌名，之前播過的歌也會重新檢查一次。",
+      },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-02",
     headline: "Clearer answers when you paste Liked Songs or a profile, and a second list for the order game.",
