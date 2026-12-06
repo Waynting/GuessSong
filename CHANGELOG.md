@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.1] - 2026-12-06
+
+A clip-picker fix, from a player report that the song playing and the name
+on the answer card disagreed.
+
+### Fixed
+
+- **The clip could be a different song by the same artist** — reported as
+  "most of the songs we guessed correctly but they say the wrong name".
+  `pickCandidate`'s artist-alone tier (`lib/preview-cache.ts`) accepted any
+  title once the credit matched, and the running-time tie-break then chose
+  among the artist's own tracks: "Hot N Cold" (MITCH DB) played "Low",
+  "Mirame" played "Pose", "Guatauba" played "Guatagato". Measured against
+  live iTunes on the two starter playlists, 2026-12-06: 5 of 52 clips
+  before, 0 of 85 after (one track went silent instead). `titlesContradict`
+  now vetoes a Latin-script title that shares nothing with the one asked
+  for, in the artist tier, the clock tier and the take-anything tier;
+  translated and CJK titles are untouched. `normalizeName` folds Latin
+  accents, so "Cuándo" meets "Cuando" in the title tiers.
+- **Clips already cached are rechecked once.** A `found` entry lives a year,
+  so the fix above would not have reached the starter playlists. A hit
+  without the `picker` stamp spends one `lookup?id=` call to confirm the
+  stored recording's title (ten a game, thirty a minute site-wide, on a
+  budget of its own), and only a refused one is searched for again.
+
+### Known gaps
+
+- Deezer-sourced and pre-Phase-1 entries carry no iTunes id and are not
+  rechecked; a wrong one of those plays until it expires.
+- A cover with the exact title and no verifiable artist is still accepted
+  on an artist-carrying query ("Chulin Culin Chunfly" resolved to a Perreo
+  Boys cover): the name on the card is right, the voice is not.
+
 ## [1.27.0] - 2026-12-02
 
 Clears `TODOS.md`, on the stats read of 2026-12-02: ~3,400 games a day,
