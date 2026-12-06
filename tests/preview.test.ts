@@ -1313,8 +1313,8 @@ describe("the global lookup budget", () => {
     vi.stubEnv("PREVIEW_MAX_LOOKUPS_PER_MINUTE", "1");
     installFetchMock({ itunes: { body: ITUNES_HIT } });
 
-    await GET(request({ track: "A", artist: "Artist", id: "1xxxxxxxxxxxxxxxxxxxxx" }));
-    const res = await GET(request({ track: "A", artist: "Artist", id: "1xxxxxxxxxxxxxxxxxxxxx" }));
+    await GET(request({ track: "Song", artist: "Artist", id: "1xxxxxxxxxxxxxxxxxxxxx" }));
+    const res = await GET(request({ track: "Song", artist: "Artist", id: "1xxxxxxxxxxxxxxxxxxxxx" }));
 
     // A party mid-game is unaffected by someone else's spike.
     expect(await statusOf(res)).toBe("found");
@@ -1767,5 +1767,218 @@ describe("only a Spotify-shaped id names a cache key", () => {
     for (const id of ["t1", "x".repeat(90_000), "4uLU6hMCjMI75M1A2tKUQ!", "4uLU6hMCjMI75M1A2tKUQCC"]) {
       expect(previewCacheKey(id, "Song", "Artist")).toBe("preview:q:song|artist");
     }
+  });
+});
+
+/**
+ * "We guessed correctly but it says the wrong name." The clip was another song
+ * by the same artist: iTunes answers "Hot N Cold MITCH DB" with that act's
+ * "Low", and the artist-alone tier took it. Measured on the two starter
+ * playlists on 2026-12-06, 5 of 52 clips.
+ */
+describe("a different song by the same artist is not the clip", () => {
+  const id = "othersongxxxxxxxxxxxxx";
+  const itunes = (rows: Array<Record<string, unknown>>) => ({
+    results: rows.map((row, i) => ({
+      previewUrl: `https://itunes.example/${i}.m4a`,
+      trackId: 100 + i,
+      ...row,
+    })),
+  });
+
+  it("refuses the artist's other song even when its running time agrees", async () => {
+    installFetchMock({
+      itunes: {
+        body: itunes([{ trackName: "Low", artistName: "MITCH DB, Karlie Chui & Navagio", trackTimeMillis: 150_900 }]),
+      },
+    });
+
+    const res = await GET(
+      request({ track: "Hot N Cold", artist: "MITCH DB", id, durationMs: "150000" })
+    );
+
+    expect(await resultOf(res)).toEqual({ previewUrl: null, status: "absent" });
+  });
+
+  it("refuses a title that merely ends the same way", async () => {
+    installFetchMock({
+      itunes: { body: itunes([{ trackName: "Cold", artistName: "Forever Kids., Level 8 & MITCH DB" }]) },
+    });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "MITCH DB", id }));
+
+    expect(await statusOf(res)).toBe("absent");
+  });
+
+  it("hands over to Deezer rather than play it", async () => {
+    const probe = installFetchMock({
+      itunes: { body: itunes([{ trackName: "Pose", artistName: "Daddy Yankee" }]) },
+      deezer: {
+        body: { data: [{ preview: "https://deezer.example/mirame.mp3", id: 9, title: "Mírame", artist: { name: "Daddy Yankee" } }] },
+      },
+    });
+
+    const res = await GET(request({ track: "Mirame", artist: "Daddy Yankee", id }));
+
+    expect(await previewUrlFrom(res)).toBe("https://deezer.example/mirame.mp3");
+    expect(probe.deezerCalls()).toBe(1);
+  });
+
+  it("takes the matching title over a sibling whose clock is closer", async () => {
+    installFetchMock({
+      itunes: {
+        body: itunes([
+          { trackName: "Guatagato", artistName: "Plan B", trackTimeMillis: 200_000 },
+          { trackName: "Guatauba", artistName: "Plan B", trackTimeMillis: 203_000 },
+        ]),
+      },
+    });
+
+    const res = await GET(request({ track: "Guatauba", artist: "Plan B", id, durationMs: "200000" }));
+
+    expect(await previewUrlFrom(res)).toBe("https://itunes.example/1.m4a");
+  });
+
+  it.each([
+    ["an accent", "Cuándo, Cuándo Es?", "Cuando, Cuando Es?"],
+    ["a guest in brackets", "One Kiss", "One Kiss (with Dua Lipa)"],
+    ["a respelt part number", "Stay Pt. 2", "Stay Part 2"],
+    ["an ampersand", "Head & Heart", "Head and Heart"],
+    ["a censored word", "Niggas In Paris", "Ni**as In Paris"],
+  ])("still plays a title that differs only by %s", async (_what, asked, listed) => {
+    installFetchMock({ itunes: { body: itunes([{ trackName: listed, artistName: "Artist" }]) } });
+
+    const res = await GET(request({ track: asked, artist: "Artist", id }));
+
+    expect(await statusOf(res)).toBe("found");
+  });
+
+  it("still plays a translated title: a miss across scripts is not another song", async () => {
+    // The catalogue-wide CJK outage CLAUDE.md warns about, from the title side.
+    installFetchMock({
+      itunes: { body: itunes([{ trackName: "A Little Happiness", artistName: "Hebe Tien" }]) },
+    });
+
+    const res = await GET(request({ track: "小幸運", artist: "田馥甄", id }));
+
+    expect(await statusOf(res)).toBe("found");
+  });
+
+  it("still plays Simplified against Traditional", async () => {
+    installFetchMock({ itunes: { body: itunes([{ trackName: "演員", artistName: "薛之謙" }]) } });
+
+    const res = await GET(request({ track: "演员", artist: "薛之谦", id }));
+
+    expect(await statusOf(res)).toBe("found");
+  });
+});
+
+describe("a pick made by an older picker is rechecked once", () => {
+  const id = "legacyxxxxxxxxxxxxxxxx";
+  const key = `preview:id:${id}`;
+  const OLD_URL = "https://itunes.example/old.m4a";
+  const seed = (extra: Record<string, unknown> = {}, at = key) =>
+    kv.mem.set(at, {
+      value: { previewUrl: OLD_URL, source: "itunes", itunesTrackId: 4242, ...extra },
+      expiresAt: Date.now() + 1_000_000,
+    });
+  const lookupOf = (trackName: string) => ({
+    results: [{ previewUrl: "https://itunes.example/fresh.m4a", trackId: 4242, trackName, artistName: "Artist" }],
+  });
+  const stored = (at = key) => kv.mem.get(at)?.value as { previewUrl: string | null; picker?: number };
+
+  it("confirms the right recording with one lookup, and never asks again", async () => {
+    seed();
+    const probe = installFetchMock({ lookup: { body: lookupOf("Song") } });
+
+    const first = await GET(request({ track: "Song", artist: "Artist", id }));
+    const second = await GET(request({ track: "Song", artist: "Artist", id }));
+
+    expect(await statusOf(first)).toBe("found");
+    expect(await statusOf(second)).toBe("found");
+    expect(probe.calls()).toHaveLength(1);
+    expect(probe.calls()[0]).toContain("lookup?id=4242");
+    expect(stored().picker).toBe(2);
+  });
+
+  it("replaces a stored clip that is a different song", async () => {
+    seed();
+    installFetchMock({
+      lookup: { body: lookupOf("Low") },
+      itunes: {
+        body: { results: [{ previewUrl: "https://itunes.example/right.m4a", trackId: 7, trackName: "Hot N Cold", artistName: "Artist" }] },
+      },
+    });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "Artist", id }));
+
+    expect(await previewUrlFrom(res)).toBe("https://itunes.example/right.m4a");
+    expect(stored().previewUrl).toBe("https://itunes.example/right.m4a");
+  });
+
+  it("goes silent rather than keep playing the wrong song when nothing has the right one", async () => {
+    seed();
+    installFetchMock({ lookup: { body: lookupOf("Low") }, itunes: { body: lookupOf("Low") } });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "Artist", id }));
+
+    expect(await resultOf(res)).toEqual({ previewUrl: null, status: "absent" });
+  });
+
+  it("keeps the stored clip, unstamped, when iTunes cannot be asked", async () => {
+    seed();
+    installFetchMock({ lookup: { status: 403 }, itunes: { status: 403 } });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "Artist", id }));
+
+    expect(await previewUrlFrom(res)).toBe(OLD_URL);
+    expect(stored()).toMatchObject({ previewUrl: OLD_URL });
+    expect(stored().picker).toBeUndefined();
+  });
+
+  it("keeps a clip whose id the store no longer lists, and stops asking", async () => {
+    seed();
+    const probe = installFetchMock({ lookup: { body: ITUNES_EMPTY } });
+
+    const res = await GET(request({ track: "Song", artist: "Artist", id }));
+    await GET(request({ track: "Song", artist: "Artist", id }));
+
+    expect(await previewUrlFrom(res)).toBe(OLD_URL);
+    expect(probe.upstreamCalls()).toBe(1);
+  });
+
+  it("leaves an entry with no iTunes id alone", async () => {
+    kv.mem.set(key, { value: { previewUrl: OLD_URL }, expiresAt: Date.now() + 1_000_000 });
+    const probe = installFetchMock({ lookup: { body: lookupOf("Low") } });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "Artist", id }));
+
+    expect(await previewUrlFrom(res)).toBe(OLD_URL);
+    expect(probe.upstreamCalls()).toBe(0);
+  });
+
+  it("spends its own budget, never the one cold tracks need, and stops when it is gone", async () => {
+    kv.mem.set("preview:budget:recheck", { value: 30, expiresAt: Date.now() + 60_000 });
+    seed();
+    const probe = installFetchMock({ lookup: { body: lookupOf("Low") } });
+
+    const res = await GET(request({ track: "Hot N Cold", artist: "Artist", id }));
+
+    expect(await previewUrlFrom(res)).toBe(OLD_URL);
+    expect(probe.upstreamCalls()).toBe(0);
+    expect(kv.mem.get("preview:budget")).toBeUndefined();
+  });
+
+  it("rechecks at most ten of a batch, and the rest are served as stored", async () => {
+    const ids = Array.from({ length: 14 }, (_, i) => `b${String(i).padStart(2, "0")}xxxxxxxxxxxxxxxxxxx`);
+    for (const each of ids) seed({}, `preview:id:${each}`);
+    const probe = installFetchMock({ lookup: { body: lookupOf("Song") } });
+
+    const res = await POST(batchRequest(ids.map((each) => ({ id: each, name: "Song", artist: "Artist" }))));
+    const body = (await res.json()) as { previews: Record<string, PreviewResult> };
+
+    expect(probe.upstreamCalls()).toBe(10);
+    expect(Object.values(body.previews).every((p) => p.status === "found")).toBe(true);
+    expect(ids.filter((each) => stored(`preview:id:${each}`).picker === 2)).toHaveLength(10);
   });
 });
