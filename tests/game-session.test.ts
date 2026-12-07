@@ -356,6 +356,13 @@ describe("parseGamePayload track validation", () => {
     }
   });
 
+  it("keeps explicit only when it is exactly true", () => {
+    expect(parseTracks([{ ...good, explicit: true }])?.tracks[0].explicit).toBe(true);
+    for (const junk of ["true", 1, false, null]) {
+      expect(parseTracks([{ ...good, explicit: junk }])?.tracks[0], String(junk)).not.toHaveProperty("explicit");
+    }
+  });
+
   it("leaves releaseDate absent, not undefined, on a track that never had one", () => {
     const parsed = parseTracks([good]);
     expect(parsed?.tracks[0]).not.toHaveProperty("releaseDate");

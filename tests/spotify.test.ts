@@ -484,6 +484,9 @@ describe("playlist pagination cost", () => {
     // The order page sorts on this; a projection that drops it reads as
     // "no song has a date" rather than as an error.
     expect(metadataUrl).toContain("release_date,release_date_precision,album_type");
+    // The preview lookup asks for the uncensored edit on this; dropped, every
+    // explicit song quietly plays its radio edit again.
+    expect(metadataUrl).toContain("duration_ms,explicit,");
   });
 
   it("stops at MAX_PLAYLIST_TRACKS instead of following `next` forever", async () => {
@@ -890,6 +893,18 @@ describe("convertSpotifyTrack release date", () => {
       const t = convertSpotifyTrack({ ...base, album: { ...base.album, album_type: type } });
       expect("albumCompilation" in t, String(type)).toBe(false);
     }
+  });
+
+  it("marks an explicit recording, and leaves the key out otherwise", async () => {
+    const { convertSpotifyTrack, convertAlbumTrack } = await freshSpotify();
+    expect(convertSpotifyTrack({ ...fakeSpotifyTrack(1), explicit: true }).explicit).toBe(true);
+    for (const explicit of [false, undefined]) {
+      expect("explicit" in convertSpotifyTrack({ ...fakeSpotifyTrack(1), explicit }), String(explicit)).toBe(false);
+    }
+    const album = { id: ALBUM_ID, name: "LP", images: [], tracks: { items: [], total: 1 } };
+    const cut = { id: "t", name: "Cut", artists: [{ name: "Band" }], duration_ms: 1000 };
+    expect(convertAlbumTrack({ ...cut, explicit: true }, album).explicit).toBe(true);
+    expect("explicit" in convertAlbumTrack(cut, album)).toBe(false);
   });
 
   it("leaves both keys out when Spotify sent none", async () => {

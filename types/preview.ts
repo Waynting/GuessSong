@@ -41,6 +41,13 @@ export interface PreviewBatchTrack {
    * resolves — it just falls back to matching on names alone.
    */
   durationMs?: number;
+  /**
+   * Spotify marks the recording explicit. Sent only when true: iTunes' search
+   * hides explicit recordings, so this is what asks for the uncensored edit
+   * instead of the radio edit (lib/preview-cache.ts, "The uncensored
+   * recording"). Optional for an older client, which keeps the clean clip.
+   */
+  explicit?: boolean;
 }
 
 export interface PreviewBatchRequest {

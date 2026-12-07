@@ -44,6 +44,7 @@ export async function GET(req: NextRequest) {
   const refresh = searchParams.get("refresh") === "1";
   const duration = Number(searchParams.get("durationMs"));
   const durationMs = Number.isFinite(duration) && duration > 0 ? duration : undefined;
+  const explicit = searchParams.get("explicit") === "1";
 
   if (!track) {
     return NextResponse.json<PreviewResult>({ previewUrl: null, status: "absent" });
@@ -58,6 +59,6 @@ export async function GET(req: NextRequest) {
   );
   if (limited) return limited;
 
-  const result = await getPreview({ id, track, artist, durationMs }, { refresh });
+  const result = await getPreview({ id, track, artist, durationMs, ...(explicit ? { explicit } : {}) }, { refresh });
   return NextResponse.json<PreviewResult>(result);
 }

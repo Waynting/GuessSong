@@ -18,6 +18,23 @@ import {
   type PreviewBatchTrack,
   type PreviewResult,
 } from "@/types/preview";
+import type { Track } from "@/types";
+
+/**
+ * A track as both preview routes want it. One place, so the game page's three
+ * callers cannot disagree about which fields go — the `explicit` flag reaching
+ * one of them and not the others is a clip that is uncensored on the prefetch
+ * and censored on the lazy path.
+ */
+export function previewTrackOf(track: Track): PreviewBatchTrack {
+  return {
+    id: track.id,
+    name: track.name,
+    artist: track.artists[0] ?? "",
+    durationMs: track.durationMs,
+    ...(track.explicit ? { explicit: true } : {}),
+  };
+}
 
 const UNAVAILABLE: PreviewResult = { previewUrl: null, status: "unavailable" };
 
@@ -60,6 +77,8 @@ export async function fetchPreview(
   // Lets the server tell the recording apart from a cover when the credit has
   // been translated — see PreviewBatchTrack.durationMs.
   if (track.durationMs) params.set("durationMs", String(track.durationMs));
+  // Asks for the uncensored edit — see PreviewBatchTrack.explicit.
+  if (track.explicit) params.set("explicit", "1");
   if (options.refresh) params.set("refresh", "1");
 
   try {

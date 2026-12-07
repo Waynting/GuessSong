@@ -1982,3 +1982,185 @@ describe("a pick made by an older picker is rechecked once", () => {
     expect(ids.filter((each) => stored(`preview:id:${each}`).picker === 2)).toHaveLength(10);
   });
 });
+
+/**
+ * iTunes' search hides explicit recordings: every row for "HUMBLE. Kendrick
+ * Lamar" is `cleaned`, so an explicit song in a playlist played its radio
+ * edit. The artist lookup lists both edits, and that is where the uncensored
+ * one comes from — only ever the same song, and only when Spotify said so.
+ */
+describe("an explicit track plays its uncensored edit", () => {
+  const id = "explicitxxxxxxxxxxxxxx";
+  const key = `preview:id:${id}`;
+  const CLEAN = "https://itunes.example/clean.m4a";
+  const UNCENSORED = "https://itunes.example/explicit.m4a";
+  const row = (extra: Record<string, unknown>) => ({
+    trackName: "HUMBLE.",
+    artistName: "Kendrick Lamar",
+    artistId: 368183298,
+    trackTimeMillis: 177_000,
+    ...extra,
+  });
+  const cleanRow = row({ trackId: 1, previewUrl: CLEAN, trackExplicitness: "cleaned" });
+  const explicitRow = row({ trackId: 2, previewUrl: UNCENSORED, trackExplicitness: "explicit" });
+
+  function install(replies: { search?: unknown[]; trackLookup?: unknown[]; artistSongs?: unknown[] | number }) {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) => {
+        const href = typeof url === "string" ? url : url.toString();
+        calls.push(href);
+        const artist = href.includes("entity=song");
+        const status = artist && typeof replies.artistSongs === "number" ? replies.artistSongs : 200;
+        const body = href.includes("deezer")
+          ? DEEZER_EMPTY
+          : artist
+            ? { results: Array.isArray(replies.artistSongs) ? replies.artistSongs : [] }
+            : href.includes("/lookup")
+              ? { results: replies.trackLookup ?? [] }
+              : { results: replies.search ?? [] };
+        return {
+          ok: status === 200,
+          status,
+          statusText: "",
+          headers: new Headers(),
+          json: async (): Promise<unknown> => body,
+        };
+      })
+    );
+    return {
+      calls: () => calls,
+      artistLookups: () => calls.filter((c) => c.includes("entity=song")).length,
+    };
+  }
+  const ask = (extra: Record<string, string> = {}) =>
+    GET(request({ track: "HUMBLE.", artist: "Kendrick Lamar", id, durationMs: "177000", ...extra }));
+  const stored = () =>
+    kv.mem.get(key)?.value as { previewUrl: string; itunesTrackId?: number; explicitChecked?: boolean };
+
+  it("swaps the cleaned search result for the explicit edit of the same song", async () => {
+    const probe = install({ search: [cleanRow], artistSongs: [cleanRow, explicitRow] });
+
+    const res = await ask({ explicit: "1" });
+
+    expect(await previewUrlFrom(res)).toBe(UNCENSORED);
+    expect(probe.calls()).toHaveLength(2);
+    expect(probe.calls()[1]).toContain("lookup?id=368183298&entity=song");
+    expect(stored()).toMatchObject({ previewUrl: UNCENSORED, itunesTrackId: 2, explicitChecked: true });
+  });
+
+  it("never asks for it when Spotify did not say explicit", async () => {
+    const probe = install({ search: [cleanRow], artistSongs: [explicitRow] });
+
+    const res = await ask();
+
+    expect(await previewUrlFrom(res)).toBe(CLEAN);
+    expect(probe.artistLookups()).toBe(0);
+    expect(stored().explicitChecked).toBeUndefined();
+  });
+
+  it("keeps the clean clip rather than play another explicit song by the act", async () => {
+    install({
+      search: [cleanRow],
+      artistSongs: [row({ trackId: 3, previewUrl: "https://itunes.example/dna.m4a", trackName: "DNA.", trackExplicitness: "explicit" })],
+    });
+
+    const res = await ask({ explicit: "1" });
+
+    expect(await previewUrlFrom(res)).toBe(CLEAN);
+    expect(stored().explicitChecked).toBe(true);
+  });
+
+  it("keeps the clean clip rather than play a live take off the clock", async () => {
+    install({
+      search: [cleanRow],
+      artistSongs: [row({ trackId: 4, previewUrl: "https://itunes.example/live.m4a", trackExplicitness: "explicit", trackTimeMillis: 214_000 })],
+    });
+
+    expect(await previewUrlFrom(await ask({ explicit: "1" }))).toBe(CLEAN);
+  });
+
+  it("takes an edit whose title carries the qualifier", async () => {
+    install({
+      search: [cleanRow],
+      artistSongs: [row({ trackId: 5, previewUrl: UNCENSORED, trackName: "HUMBLE. (Explicit)", trackExplicitness: "explicit" })],
+    });
+
+    expect(await previewUrlFrom(await ask({ explicit: "1" }))).toBe(UNCENSORED);
+  });
+
+  it("plays clean when the lookup is refused, and leaves the entry to be asked again", async () => {
+    install({ search: [cleanRow], artistSongs: 403 });
+
+    const res = await ask({ explicit: "1" });
+
+    expect(await previewUrlFrom(res)).toBe(CLEAN);
+    expect(stored().previewUrl).toBe(CLEAN);
+    expect(stored().explicitChecked).toBeUndefined();
+  });
+
+  it("upgrades a clean clip an earlier picker stored, once", async () => {
+    kv.mem.set(key, {
+      value: { previewUrl: CLEAN, source: "itunes", itunesTrackId: 1, picker: 2 },
+      expiresAt: Date.now() + 1_000_000,
+    });
+    const probe = install({ trackLookup: [cleanRow], artistSongs: [explicitRow] });
+
+    const first = await ask({ explicit: "1" });
+    const second = await ask({ explicit: "1" });
+
+    expect(await previewUrlFrom(first)).toBe(UNCENSORED);
+    expect(await previewUrlFrom(second)).toBe(UNCENSORED);
+    expect(probe.calls()).toHaveLength(2);
+    expect(probe.calls()[0]).toContain("lookup?id=1");
+    expect(stored()).toMatchObject({ previewUrl: UNCENSORED, itunesTrackId: 2, explicitChecked: true, picker: 2 });
+  });
+
+  it("leaves a current entry alone for a query with no explicit flag", async () => {
+    kv.mem.set(key, {
+      value: { previewUrl: CLEAN, source: "itunes", itunesTrackId: 1, picker: 2 },
+      expiresAt: Date.now() + 1_000_000,
+    });
+    const probe = install({ trackLookup: [cleanRow], artistSongs: [explicitRow] });
+
+    expect(await previewUrlFrom(await ask())).toBe(CLEAN);
+    expect(probe.calls()).toHaveLength(0);
+  });
+
+  it("carries the flag through the batch route", async () => {
+    install({ search: [cleanRow], artistSongs: [explicitRow] });
+
+    const res = await POST(
+      batchRequest([{ id, name: "HUMBLE.", artist: "Kendrick Lamar", durationMs: 177_000, explicit: true }])
+    );
+    const body = (await res.json()) as { previews: Record<string, PreviewResult> };
+
+    expect(body.previews[id].previewUrl).toBe(UNCENSORED);
+  });
+
+  it("prefers Deezer's uncensored row of the same song, never another song", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) => {
+        const href = typeof url === "string" ? url : url.toString();
+        const body = href.includes("deezer")
+          ? {
+              data: [
+                { preview: "https://deezer.example/clean.mp3", id: 1, title: "WAP", artist: { name: "Cardi B" }, duration: 187, explicit_lyrics: false },
+                { preview: "https://deezer.example/other.mp3", id: 2, title: "Up", artist: { name: "Cardi B" }, duration: 187, explicit_lyrics: true },
+                { preview: "https://deezer.example/explicit.mp3", id: 3, title: "WAP", artist: { name: "Cardi B" }, duration: 187, explicit_lyrics: true },
+              ],
+            }
+          : ITUNES_EMPTY;
+        return { ok: true, status: 200, statusText: "", headers: new Headers(), json: async (): Promise<unknown> => body };
+      })
+    );
+
+    const res = await GET(
+      request({ track: "WAP", artist: "Cardi B", id: "wapxxxxxxxxxxxxxxxxxxx", durationMs: "187541", explicit: "1" })
+    );
+
+    expect(await previewUrlFrom(res)).toBe("https://deezer.example/explicit.mp3");
+  });
+});
