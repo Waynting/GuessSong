@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.2] - 2026-12-07
+
+From a player report: "the game won't play the versions of the song we have
+in our playlists... we aren't sure if it's a censorship issue".
+
+### Fixed
+
+- **Every explicit song played its clean edit.** iTunes' Search API does
+  not return explicit recordings: "HUMBLE. Kendrick Lamar", "WAP Cardi B"
+  and "Rap God Eminem" came back `cleaned` in every row on 2026-12-07 (0
+  explicit in 52), with `explicit=Yes` or without, in any `country`. The
+  artist lookup (`lookup?id=<artistId>&entity=song`) lists both edits with
+  a preview each. `explicit` now rides Spotify's track projection
+  (`TRACK_PAGE_FIELDS`; albums and top tracks send it unasked) onto
+  `Track.explicit` (present only when true), through `previewTrackOf` in
+  `lib/preview-client.ts` and both preview routes onto
+  `PreviewQuery.explicit`. When it is set and iTunes' pick is `cleaned`,
+  `preferUncensored` (`lib/preview-cache.ts`) spends one artist lookup and
+  takes the explicit edit of the same song — same `songKey`, running time
+  within `DURATION_TOLERANCE_MS` — and otherwise keeps the clean clip.
+  `pickCandidate` breaks a tie between two edits of the drift winner by
+  rating (`preferRating`), which is what reaches Deezer's
+  `explicit_lyrics`. Verified live on six tracks: the five explicit ones
+  switched to the explicit `DAMN.`/etc. preview, "bad guy" was unchanged.
+- **Clean clips already cached are upgraded once.** `explicitChecked` on
+  the record; a hit missing it under an explicit query takes the existing
+  recheck path and budget (`needsRecheck` is per query now).
+  `PICKER_GENERATION` is not bumped, so non-explicit entries are not
+  rechecked. A refused artist lookup keeps the clean clip and leaves the
+  flag off, so a later game asks again.
+
+### Known gaps
+
+- Playlists cached before this release carry no `explicit` until they
+  refresh (24h freshness), and play clean until then.
+- The Taste Quiz hint does not send the flag (its stored question track
+  has no `explicit`), so a hint is still the clean edit.
+- The artist lookup reads at most 200 songs; an explicit edit beyond that
+  for a very prolific act is not found, and the clean clip plays.
+- Deezer could not be reached from the development machine (empty `data`
+  for every query), so the Deezer tie-break is tested against fixtures only.
+
 ## [1.27.1] - 2026-12-06
 
 A clip-picker fix, from a player report that the song playing and the name

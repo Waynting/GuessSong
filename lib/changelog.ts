@@ -54,6 +54,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.2",
+    date: "2026-12-07",
+    headline: "Explicit songs play the version in your playlist.",
+    headlineZh: "含露骨歌詞的歌，現在會播你歌單裡的那個版本。",
+    changes: [
+      {
+        kind: "fixed",
+        text: "If your playlist had the explicit version of a song, the clip was always the clean radio edit, with words cut out. GuessSong now finds the explicit recording when Spotify says that is the one you added, and songs already played are fixed the next time they come up.",
+        textZh: "如果歌單裡放的是含露骨歌詞的原版，試聽一直播成消音的電台版，有些字被剪掉。現在只要 Spotify 標示你加的是原版，GuessSong 就會找原版來播，之前播過的歌下次出現時也會更正。",
+      },
+    ],
+  },
+  {
     version: "1.27.1",
     date: "2026-12-06",
     headline: "The song you hear now matches the answer.",
