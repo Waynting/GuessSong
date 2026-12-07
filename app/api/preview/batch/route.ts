@@ -34,6 +34,7 @@ interface BatchRequestTrack {
   name?: unknown;
   artist?: unknown;
   durationMs?: unknown;
+  explicit?: unknown;
 }
 
 /**
@@ -61,6 +62,8 @@ function parseTracks(body: unknown): PreviewQuery[] | null {
       track: name,
       artist: typeof raw?.artist === "string" ? clampPreviewField(raw.artist) : "",
       ...(Number.isFinite(duration) && duration > 0 ? { durationMs: duration } : {}),
+      // Only a literal true. Anything else is no preference, never a refusal.
+      ...(raw?.explicit === true ? { explicit: true } : {}),
     });
   }
   return queries;

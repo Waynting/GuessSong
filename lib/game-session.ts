@@ -357,6 +357,7 @@ function normalizeTrack(value: unknown): Track | null {
   delete rest.releaseDate;
   delete rest.releaseDatePrecision;
   delete rest.albumCompilation;
+  delete rest.explicit;
 
   return {
     ...rest,
@@ -369,6 +370,7 @@ function normalizeTrack(value: unknown): Track | null {
     ...(releaseDate !== undefined ? { releaseDate } : {}),
     ...(releaseDatePrecision ? { releaseDatePrecision } : {}),
     ...(t.albumCompilation === true ? { albumCompilation: true as const } : {}),
+    ...(t.explicit === true ? { explicit: true as const } : {}),
   };
 }
 

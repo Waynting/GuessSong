@@ -166,6 +166,8 @@ export interface SpotifyTrack {
   /** `id` is read off a top-tracks answer to name the artist without a second call. */
   artists: Array<{ name: string; id?: string }>;
   duration_ms: number;
+  /** Asked for in TRACK_PAGE_FIELDS; the top-tracks endpoint sends it unasked. */
+  explicit?: boolean;
   // No preview_url. Spotify deprecated it in Nov 2024 and it comes back null
   // for every track on Client Credentials — measured 0/20 across four markets.
   // Clips come from lib/preview-cache.ts (iTunes, then Deezer) instead.
@@ -198,6 +200,7 @@ export interface SpotifyAlbumTrack {
   name: string;
   artists: Array<{ name: string }>;
   duration_ms: number;
+  explicit?: boolean;
 }
 
 /**
@@ -331,7 +334,7 @@ const MAX_ALBUM_TRACK_PAGES = Math.ceil(MAX_PLAYLIST_TRACKS / ALBUM_TRACKS_PAGE_
  * the default response is mostly fields nothing here has ever looked at.
  */
 const TRACK_PAGE_FIELDS =
-  "total,next,items(track(id,name,duration_ms,popularity,artists(name),album(name,images(url),release_date,release_date_precision,album_type)))";
+  "total,next,items(track(id,name,duration_ms,explicit,popularity,artists(name),album(name,images(url),release_date,release_date_precision,album_type)))";
 
 /**
  * The same projection, reached through the playlist object.
@@ -636,6 +639,8 @@ export function convertSpotifyTrack(spotifyTrack: SpotifyTrack): Track {
     // Only the one value anything reads: a compilation's release date is the
     // compilation's, so the order game will not deal it.
     ...(spotifyTrack.album.album_type === "compilation" ? { albumCompilation: true } : {}),
+    // Present only when true, for the same key-exists reason as above.
+    ...(spotifyTrack.explicit === true ? { explicit: true } : {}),
     rawJson: spotifyTrack as unknown as Record<string, unknown>,
     createdAt: new Date().toISOString(),
   };
@@ -664,6 +669,7 @@ export function convertAlbumTrack(track: SpotifyAlbumTrack, album: SpotifyAlbum)
       ? { releaseDatePrecision: album.release_date_precision }
       : {}),
     ...(album.album_type === "compilation" ? { albumCompilation: true } : {}),
+    ...(track.explicit === true ? { explicit: true } : {}),
     rawJson: track as unknown as Record<string, unknown>,
     createdAt: new Date().toISOString(),
   };

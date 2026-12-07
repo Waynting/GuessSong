@@ -27,7 +27,7 @@ import { hasTeams } from "@/lib/teams";
 import { TeamGameOver, TeamScoreList } from "@/components/team-scoreboard";
 import { loadGame } from "@/lib/game-storage";
 import { useScreenWakeLock } from "@/lib/wake-lock";
-import { fetchPreview, fetchPreviewBatch } from "@/lib/preview-client";
+import { fetchPreview, fetchPreviewBatch, previewTrackOf } from "@/lib/preview-client";
 import { readLyricForRound } from "@/lib/lyric-client";
 import type { LyricLineResult, LyricStatus } from "@/types/lyric-line";
 import { errorMessage } from "@/lib/error-messages";
@@ -476,12 +476,7 @@ export default function GamePage() {
 
     const pending: PreviewBatchTrack[] = tracks
       .filter((t) => previewCache.current[t.id] === undefined)
-      .map((t) => ({
-        id: t.id,
-        name: t.name,
-        artist: t.artists[0] ?? "",
-        durationMs: t.durationMs,
-      }));
+      .map(previewTrackOf);
     if (pending.length === 0) return;
     prefetchAskedRef.current = true;
 
@@ -875,12 +870,7 @@ export default function GamePage() {
     // "nothing anywhere has a clip for this", and re-asking it on every press
     // of Play is the load the cache exists to remove.
     if (!previewUrl && cached === undefined) {
-      const result = await fetchPreview({
-        id: track.id,
-        name: track.name,
-        artist: track.artists[0] ?? "",
-        durationMs: track.durationMs,
-      });
+      const result = await fetchPreview(previewTrackOf(track));
       // Keyed by track id, so it is worth keeping whichever round we came back
       // to — the host who skipped past this track may still come back to it.
       // Settled answers only — see previewCache's declaration.
@@ -987,10 +977,7 @@ export default function GamePage() {
 
     repairingRef.current = track.id;
     const stillThisRound = roundsRef.current.begin();
-    const result = await fetchPreview(
-      { id: track.id, name: track.name, artist: track.artists[0] ?? "", durationMs: track.durationMs },
-      { refresh: true }
-    );
+    const result = await fetchPreview(previewTrackOf(track), { refresh: true });
     // Ours to clear only if it is still ours: the host may have skipped onto
     // a track that is being repaired in its own right.
     if (repairingRef.current === track.id) repairingRef.current = null;

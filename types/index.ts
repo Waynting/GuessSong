@@ -42,4 +42,11 @@ export interface Track {
    * `releaseDate`: no cache bump, absent on entries cached before 1.20.1.
    */
   albumCompilation?: true;
+  /**
+   * Spotify marks the recording explicit. Present only when true, the
+   * `albumCompilation` rollout again: no cache bump, absent on playlists cached
+   * before the field. Read by the preview lookup, which otherwise plays the
+   * censored edit iTunes' search hands back.
+   */
+  explicit?: true;
 }

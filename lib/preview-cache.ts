@@ -89,6 +89,13 @@ export interface PreviewQuery {
    * so adding it cold-starts nothing.
    */
   durationMs?: number;
+  /**
+   * Spotify marks the recording explicit. iTunes' search hides explicit
+   * recordings entirely — every result is the `cleaned` edit — so without this
+   * an explicit song in a playlist always played censored. See "The
+   * uncensored recording" below. Not part of the cache key either.
+   */
+  explicit?: boolean;
 }
 
 /**
@@ -128,6 +135,13 @@ interface PreviewRecord {
    * recheck — see "Rechecking a stored pick" below.
    */
   picker?: number;
+  /**
+   * An explicit-wanting query has already looked for the uncensored recording
+   * of this entry, found or not. Absent on everything written before the
+   * field, which is what lets a stored `cleaned` pick be upgraded once — see
+   * "The uncensored recording".
+   */
+  explicitChecked?: true;
 }
 
 /**
@@ -159,6 +173,12 @@ interface PreviewRecord {
  *
  * Entries with no iTunes id (Deezer's, and the pre-Phase-1 `{previewUrl}`
  * shape) are left alone: there is no one-call question to ask about them.
+ *
+ * The same recheck, on the same budget, upgrades a stored `cleaned` pick to
+ * its uncensored edit the first time a query that carries Spotify's explicit
+ * flag meets it (`explicitChecked`) — without bumping PICKER_GENERATION, which
+ * would recheck every iTunes entry on the site for a change that concerns the
+ * explicit ones only.
  */
 const PICKER_GENERATION = 2;
 const RECHECK_MAX_PER_MINUTE = 30;
@@ -325,10 +345,19 @@ async function claimRecheckBudget(count: number): Promise<boolean> {
   }
 }
 
-function needsRecheck(record: PreviewRecord | null | undefined): record is PreviewRecord {
-  return Boolean(
-    record?.previewUrl && record.itunesTrackId && record.picker !== PICKER_GENERATION
-  );
+/**
+ * A stored iTunes pick is rechecked when an older picker made it, or when the
+ * caller wants the uncensored recording and nobody has looked for it yet. The
+ * second is per query, not per record: a playlist cached before `explicit`
+ * reached `Track` sends no flag, and must not spend the one look.
+ */
+function needsRecheck(
+  record: PreviewRecord | null | undefined,
+  query: Pick<PreviewQuery, "explicit">
+): record is PreviewRecord {
+  if (!record?.previewUrl || !record.itunesTrackId) return false;
+  if (record.picker !== PICKER_GENERATION) return true;
+  return query.explicit === true && !record.explicitChecked;
 }
 
 /**
@@ -515,7 +544,19 @@ export async function getPreviewCacheStats(): Promise<
 /* ------------------------------------------------------------------ */
 
 type SourceOutcome =
-  | { kind: "found"; previewUrl: string; trackId?: number }
+  | {
+      kind: "found";
+      previewUrl: string;
+      trackId?: number;
+      /** The candidate it came from, for the uncensored-recording step. */
+      pick?: Candidate;
+      /**
+       * Wanted the uncensored recording, got the cleaned one, and could not
+       * ask for the other. The entry is stored without `explicitChecked` so a
+       * later game tries again.
+       */
+      uncensoredPending?: boolean;
+    }
   /** Upstream answered, and it has nothing. The only path to a cached `absent`. */
   | { kind: "empty" }
   | {
@@ -565,6 +606,15 @@ interface Candidate {
   artistName?: string;
   /** Normalised to milliseconds: iTunes reports `trackTimeMillis`, Deezer whole seconds. */
   durationMs?: number;
+  /**
+   * `cleaned` is a censored edit of an explicit song; `explicit` the original.
+   * Undefined when the source does not say (iTunes' `notExplicit`, and every
+   * Deezer row whose `explicit_lyrics` is false — Deezer uses false for both
+   * a clean edit and a song with nothing to censor).
+   */
+  rating?: "explicit" | "cleaned";
+  /** iTunes only: the act's id, which is how the uncensored recording is found. */
+  artistId?: number;
 }
 
 /**
@@ -581,7 +631,7 @@ interface Candidate {
 const DURATION_TOLERANCE_MS = 2000;
 
 /** Everything a pick is decided on. Never the track id — that keys the cache, not the search. */
-type QueryTarget = Pick<PreviewQuery, "track" | "artist" | "durationMs">;
+type QueryTarget = Pick<PreviewQuery, "track" | "artist" | "durationMs" | "explicit">;
 
 /** One attempt against one source. `requireVerified` is passed through to pickCandidate. */
 interface SourceQuery {
@@ -786,6 +836,32 @@ interface PickOptions {
   requireVerified?: boolean;
 }
 
+/** One song's key across its edits: "Song", "Song (Explicit)" and "Song - Clean" agree. */
+function songKey(title: string | undefined): string {
+  const t = title ?? "";
+  return looseName(t) || normalizeName(t);
+}
+
+const RATING_RANK = { explicit: 0, unrated: 1, cleaned: 2 } as const;
+const ratingRank = (c: Candidate) => RATING_RANK[c.rating ?? "unrated"];
+
+/**
+ * When the playlist holds the explicit recording, the uncensored edit of the
+ * song the tier already chose — never another song. Only candidates with the
+ * same title key as the drift winner and within the clock's tolerance of it
+ * compete, so a rating can break a tie between two edits of one recording but
+ * can never outvote the evidence that chose the song.
+ */
+function preferRating<T extends { c: Candidate; drift: number }>(members: T[], best: T): T {
+  const key = songKey(best.c.trackName);
+  const sameSong = members.filter(
+    (s) =>
+      songKey(s.c.trackName) === key &&
+      (best.drift === Infinity ? s.drift === Infinity : s.drift - best.drift <= DURATION_TOLERANCE_MS)
+  );
+  return sameSong.reduce((chosen, s) => (ratingRank(s.c) < ratingRank(chosen.c) ? s : chosen), best);
+}
+
 /**
  * Chooses which upstream result to play, strongest evidence first.
  *
@@ -883,12 +959,13 @@ function pickCandidate(
     if (members.length === 0) continue;
     // `<` keeps the earlier candidate on a tie, so an all-unknown tier falls
     // back to the order upstream ranked them in.
-    match = members.reduce((best, s) => (s.drift < best.drift ? s : best)).c;
+    const best = members.reduce((best, s) => (s.drift < best.drift ? s : best));
+    match = query.explicit === true ? preferRating(members, best).c : best.c;
     break;
   }
 
   if (match?.previewUrl) {
-    return { kind: "found", previewUrl: match.previewUrl, trackId: match.trackId };
+    return { kind: "found", previewUrl: match.previewUrl, trackId: match.trackId, pick: match };
   }
   // No usable result. `empty` covers both "upstream has no clip for this" and
   // "it offered one but it isn't our song": either way upstream answered
@@ -937,6 +1014,9 @@ interface ItunesResult {
   trackName?: string;
   artistName?: string;
   trackTimeMillis?: number;
+  /** `explicit`, `cleaned` or `notExplicit`. */
+  trackExplicitness?: string;
+  artistId?: number;
 }
 
 const fromItunes = (r: ItunesResult): Candidate => ({
@@ -945,7 +1025,71 @@ const fromItunes = (r: ItunesResult): Candidate => ({
   trackName: r.trackName,
   artistName: r.artistName,
   durationMs: r.trackTimeMillis,
+  ...(r.trackExplicitness === "explicit" || r.trackExplicitness === "cleaned"
+    ? { rating: r.trackExplicitness }
+    : {}),
+  ...(typeof r.artistId === "number" ? { artistId: r.artistId } : {}),
 });
+
+/**
+ * ## The uncensored recording
+ *
+ * iTunes' Search API does not return explicit recordings at all. Measured on
+ * 2026-12-07: "HUMBLE. Kendrick Lamar", "WAP Cardi B" and "Rap God Eminem"
+ * come back `cleaned` in every row — 0 explicit in 52 — with or without
+ * `explicit=Yes` and in any `country`. So every explicit song in a playlist
+ * played its radio edit, and a player reported exactly that ("it won't play
+ * the versions of the song we have in our playlists... a censorship issue").
+ *
+ * The artist lookup does list them: `lookup?id=<artistId>&entity=song` returns
+ * both edits with a preview each. So when Spotify says the track is explicit
+ * and the pick is `cleaned`, one more call fetches the act's songs and takes
+ * the explicit edit *of the same song* — same title key, running time within
+ * the tolerance of what was asked. Anything less certain keeps the clean
+ * clip: a censored clip of the right song beats an uncensored wrong one.
+ *
+ * One extra iTunes request per explicit track, on a cold resolution only (the
+ * answer is held a year), inside the same lookup the budget already counted.
+ * A call that could not be made keeps the clean clip and leaves the entry
+ * without `explicitChecked`, so a later game asks again.
+ */
+const ARTIST_SONGS_LIMIT = 200;
+
+async function preferUncensored(outcome: SourceOutcome, query: QueryTarget): Promise<SourceOutcome> {
+  if (outcome.kind !== "found" || query.explicit !== true) return outcome;
+  const pick = outcome.pick;
+  if (pick?.rating !== "cleaned" || !pick.artistId) return outcome;
+
+  const got = await fetchJson(
+    `https://itunes.apple.com/lookup?id=${pick.artistId}&entity=song&limit=${ARTIST_SONGS_LIMIT}`,
+    { Accept: "application/json" }
+  );
+  if (!got.ok) {
+    if (got.outcome.kind === "unavailable" && got.outcome.throttled) {
+      await startCooldown("itunes", got.outcome.retryAfterSeconds);
+    }
+    return { ...outcome, uncensoredPending: true };
+  }
+  const results = (got.body as { results?: ItunesResult[] })?.results;
+  if (!Array.isArray(results)) return { ...outcome, uncensoredPending: true };
+
+  const key = songKey(pick.trackName);
+  const target = query.durationMs || pick.durationMs;
+  let chosen: Candidate | undefined;
+  let chosenDrift = Infinity;
+  for (const c of results.map(fromItunes)) {
+    if (!c.previewUrl || c.rating !== "explicit" || songKey(c.trackName) !== key) continue;
+    const drift = target && c.durationMs ? Math.abs(c.durationMs - target) : Infinity;
+    // With a clock to go by, a sibling outside it is a live take or a remix.
+    if (target && drift > DURATION_TOLERANCE_MS) continue;
+    if (!chosen || drift < chosenDrift) {
+      chosen = c;
+      chosenDrift = drift;
+    }
+  }
+  if (!chosen?.previewUrl) return outcome;
+  return { kind: "found", previewUrl: chosen.previewUrl, trackId: chosen.trackId, pick: chosen };
+}
 
 async function queryItunes(
   term: string,
@@ -960,7 +1104,7 @@ async function queryItunes(
   // `?.map` keeps a missing array as undefined, which pickCandidate reads as
   // "upstream did not answer" rather than "it answered with nothing".
   const results = (got.body as { results?: ItunesResult[] })?.results;
-  return pickCandidate(results?.map(fromItunes), query, options);
+  return preferUncensored(pickCandidate(results?.map(fromItunes), query, options), query);
 }
 
 /**
@@ -989,7 +1133,7 @@ async function lookupItunesPick(
   if (!got.ok) return { outcome: got.outcome, listed: false };
   const results = (got.body as { results?: ItunesResult[] })?.results;
   return {
-    outcome: pickCandidate(results?.map(fromItunes), query),
+    outcome: await preferUncensored(pickCandidate(results?.map(fromItunes), query), query),
     listed: Array.isArray(results) && results.length > 0,
   };
 }
@@ -1004,6 +1148,8 @@ interface DeezerResult {
   artist?: { name?: string };
   /** Whole seconds, where iTunes reports milliseconds. */
   duration?: number;
+  /** True for the uncensored edit; false for a clean edit *and* for a song with nothing to censor. */
+  explicit_lyrics?: boolean;
 }
 
 const fromDeezer = (r: DeezerResult): Candidate => ({
@@ -1012,6 +1158,7 @@ const fromDeezer = (r: DeezerResult): Candidate => ({
   trackName: r.title,
   artistName: r.artist?.name,
   durationMs: typeof r.duration === "number" ? r.duration * 1000 : undefined,
+  ...(r.explicit_lyrics === true ? { rating: "explicit" as const } : {}),
 });
 
 async function queryDeezer(
@@ -1043,7 +1190,12 @@ interface Resolution {
   source?: PreviewSource;
   itunesTrackId?: number;
   deezerTrackId?: number;
+  explicitChecked?: boolean;
 }
+
+/** Whether a found iTunes outcome settles the uncensored question for this query. */
+const settlesExplicit = (query: QueryTarget, outcome: { uncensoredPending?: boolean }) =>
+  query.explicit === true && !outcome.uncensoredPending;
 
 const UNRESOLVED: Resolution = { status: "unavailable", previewUrl: null };
 
@@ -1079,7 +1231,7 @@ async function askUpstream(query: QueryTarget): Promise<Resolution> {
           previewUrl: outcome.previewUrl,
           source,
           ...(source === "itunes"
-            ? { itunesTrackId: outcome.trackId }
+            ? { itunesTrackId: outcome.trackId, explicitChecked: settlesExplicit(query, outcome) }
             : { deezerTrackId: outcome.trackId }),
         };
       }
@@ -1149,6 +1301,7 @@ function toRecord(resolution: Resolution): PreviewRecord {
     ...(resolution.deezerTrackId ? { deezerTrackId: resolution.deezerTrackId } : {}),
     ...(resolution.status === "unavailable" ? { confirmed: false } : {}),
     ...(resolution.status === "found" ? { picker: PICKER_GENERATION } : {}),
+    ...(resolution.status === "found" && resolution.explicitChecked ? { explicitChecked: true as const } : {}),
     resolvedAt: Date.now(),
   };
 }
@@ -1177,9 +1330,20 @@ async function recheckPick(
   }
   if (outcome.kind === "found" || !listed) {
     // Confirmed — or retired from the store, which says nothing against a clip
-    // that may well still play. The fresh URL is a free repair.
-    const previewUrl = outcome.kind === "found" ? outcome.previewUrl : existing.previewUrl;
-    await writeRecord(key, { ...existing, previewUrl, picker: PICKER_GENERATION }, "found");
+    // that may well still play. The fresh URL is a free repair, and the id
+    // moves with it when the pick was swapped for its uncensored edit.
+    const found = outcome.kind === "found" ? outcome : null;
+    const previewUrl = found ? found.previewUrl : existing.previewUrl;
+    const record: PreviewRecord = {
+      ...existing,
+      previewUrl,
+      picker: PICKER_GENERATION,
+      ...(found?.trackId ? { itunesTrackId: found.trackId } : {}),
+      ...((found ? settlesExplicit(query, found) : query.explicit === true)
+        ? { explicitChecked: true as const }
+        : {}),
+    };
+    await writeRecord(key, record, "found");
     return { previewUrl, status: "found" };
   }
 
@@ -1213,6 +1377,7 @@ async function resolveAndStore(
         previewUrl: outcome.previewUrl,
         source: "itunes",
         itunesTrackId: outcome.trackId ?? existing.itunesTrackId,
+        explicitChecked: settlesExplicit(query, outcome) || Boolean(existing.explicitChecked),
       };
     } else if (outcome.kind === "unavailable" && outcome.throttled) {
       // The same 403 the search path parks iTunes on. Without this the full
@@ -1260,7 +1425,7 @@ export async function getPreview(
 
   if (existing && !options.refresh) {
     await recordOutcomes({ hits: 1, misses: 0, unavailable: 0 });
-    if (needsRecheck(existing) && !(await isCoolingDown("itunes")) && (await claimRecheckBudget(1))) {
+    if (needsRecheck(existing, query) && !(await isCoolingDown("itunes")) && (await claimRecheckBudget(1))) {
       return recheckPick(query, key, existing);
     }
     return recordToResult(existing);
@@ -1353,7 +1518,7 @@ export async function getPreviews(
       resolved.set(entry.key, recordToResult(record));
       hitCount++;
       if (
-        needsRecheck(record) &&
+        needsRecheck(record, entry.query) &&
         stale.length < RECHECK_MAX_PER_BATCH &&
         !staleKeys.has(entry.key)
       ) {
