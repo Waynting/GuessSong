@@ -1639,7 +1639,7 @@ if (quizCreated + quizOpened + quizStarted + quizCompleted + quizBoard + quizOwn
     if (clamped > 0) {
       console.log(
         `  ${clamped} of ${quizCreated} quizzes were built shorter than the host asked for — ` +
-          "the playlist had fewer usable tracks, and the panel does not say so"
+          "the playlist had fewer usable tracks; the panel says so (builtShorterNote, since 2026-11-10)"
       );
     }
   }
