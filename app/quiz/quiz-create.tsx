@@ -128,9 +128,8 @@ export function QuizCreate() {
   // (`QUIZ_COUNT_CONTROL`): the same two rules as "Number of Songs" on the
   // party form, so a half-typed "4" on the way to "45" never becomes the count.
   const [count, setCount] = useState(DEFAULT_QUIZ_COUNT_STATE);
-  // What the questions ask. Opens on the lyric pill since 2026-12-01
-  // (QUIZ_CREATE_DEFAULT_KIND); the duel is one tap away and is still what a
-  // playlist with too few lines is built as.
+  // What the questions ask. Opens on the duel again since 2026-12-09
+  // (QUIZ_CREATE_DEFAULT_KIND, which has the numbers); lyric is one tap away.
   const [kind, setKind] = useState<QuizKind>(QUIZ_CREATE_DEFAULT_KIND);
   const [createdQuiz, setCreatedQuiz] = useState<CreatedQuiz | null>(null);
   // What this device made last time, given back as the panel it was — see
@@ -344,10 +343,10 @@ export function QuizCreate() {
         <div>
           <p className="section-label">{copy.createKindLabel}</p>
           {/* Two pills, one choice: the duel the quiz shipped with, or a line
-              of a lyric. The page opens on the lyric pill since 2026-12-01
-              (`QUIZ_CREATE_DEFAULT_KIND` in types/quiz.ts has the numbers
-              and what puts it back); read `quiz_kind:*` in npm run stats
-              from that day, not across it. */}
+              of a lyric. The page opened on the lyric pill 2026-12-01 → 12-09
+              and on the duel before and since (`QUIZ_CREATE_DEFAULT_KIND`
+              in types/quiz.ts has the numbers); read `quiz_kind:*` in npm
+              run stats within one of those windows, never across a switch. */}
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }} role="group" aria-label={copy.createKindLabel}>
             {(["title", "lyric"] as const).map((k) => (
               <button

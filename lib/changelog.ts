@@ -54,6 +54,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-09",
+    headline: "Type an artist's name instead of a link.",
+    headlineZh: "不用貼連結了，直接打歌手名字也行。",
+    changes: [
+      {
+        kind: "new",
+        text: "No playlist link handy? Type an artist's name in the box, like Beyoncé or Bad Bunny, and press Start to play their ten most popular songs. The name has to be spelled the way Spotify lists the artist; if we can't find an exact match, we say so and you can paste a link instead.",
+        textZh: "手邊沒有歌單連結？在框裡直接打歌手名字，例如 Beyoncé 或 Bad Bunny，按開始就會玩他最熱門的十首歌。名字要跟 Spotify 上的寫法一樣；找不到完全相同的歌手時會告訴你，你也可以改貼連結。",
+      },
+    ],
+  },
+  {
     version: "1.27.2",
     date: "2026-12-07",
     headline: "Explicit songs play the version in your playlist.",

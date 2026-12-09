@@ -175,6 +175,8 @@ export const PLAYLIST_HELP_BY_CODE: Partial<Record<AppErrorCode, PlaylistHelpTop
   // An artist Spotify has not got, or has no songs for here. Same reasoning.
   artist_not_found: "wrong_link",
   artist_empty: "wrong_link",
+  // A typed name with no exact artist: the help says what a link looks like.
+  artist_name_not_found: "wrong_link",
   playlist_empty: "empty",
 };
 

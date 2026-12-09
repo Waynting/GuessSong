@@ -523,6 +523,7 @@ describe("isDeterministicPlaylistFailure", () => {
       "album_not_found",
       "artist_not_found",
       "artist_empty",
+      "artist_name_not_found",
       "playlist_editorial",
       "playlist_empty",
     ] as const) {
@@ -546,6 +547,7 @@ describe("isDeterministicPlaylistFailure", () => {
       "album_not_found",
       "artist_not_found",
       "artist_empty",
+      "artist_name_not_found",
       "playlist_editorial",
       "playlist_empty",
     ]);

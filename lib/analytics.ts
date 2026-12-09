@@ -655,11 +655,7 @@ export type AnalyticsEvent =
       params: { outcome: "shared" | "copied" | "dismissed" | "failed" };
     }
   | {
-      /**
-       * The "hear the songs instead" fake door under "Just me"
-       * (`lib/solo-listen-door.ts`). KV's `solo_listen_door:<stage>` is the
-       * authoritative copy.
-       */
+      /** Retired 2026-12-09: the "hear the songs instead" fake door under "Just me" (8.4% against a 10% bar). Nothing sends it. */
       name: "solo_listen_door";
       params: { stage: "shown" | "tapped" };
     }

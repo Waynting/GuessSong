@@ -30,7 +30,6 @@
  * was trying to measure.
  */
 
-import { SOLO_LISTEN_DOOR_STAGES, type SoloListenDoorStage } from "@/lib/solo-listen-door";
 import { dayBucket, getKvStore } from "@/lib/kv";
 import { SITE_LOCALES, type AppErrorCode, type SiteLocale } from "@/lib/error-messages";
 import type { LoopSurface } from "@/lib/loop-links";
@@ -1722,6 +1721,22 @@ export function recordPlaylistAlbum(outcome: PlaylistAlbumOutcome): Promise<void
   return bump(`playlist_album:${outcome}`);
 }
 
+/**
+ * Text with no link in it that read as a name and was looked up as an
+ * artist (lib/artist-name.ts, 2026-12-09): `found` an exact artist and went
+ * on to load as one (also `playlist_artist:loaded`), `none` had no exact
+ * match (also `playlist_invalid:other`), `skipped` was not asked — pressure
+ * or a budget — and got the old refusal (also `playlist_invalid:other`).
+ */
+export type PlaylistNameSearchOutcome = "found" | "none" | "skipped";
+
+export const PLAYLIST_NAME_SEARCH_OUTCOMES: readonly PlaylistNameSearchOutcome[] = ["found", "none", "skipped"];
+
+export function recordPlaylistNameSearch(outcome: PlaylistNameSearchOutcome): Promise<void> {
+  if (!PLAYLIST_NAME_SEARCH_OUTCOMES.includes(outcome)) return Promise.resolve();
+  return bump(`playlist_name_search:${outcome}`);
+}
+
 /** An artist link's outcome (`PlaylistArtistOutcome`), written like the album's. */
 export function recordPlaylistArtist(outcome: PlaylistArtistOutcome): Promise<void> {
   if (!PLAYLIST_ARTIST_OUTCOMES.includes(outcome)) return Promise.resolve();
@@ -1831,10 +1846,17 @@ export function recordDailyDoor(stage: DailyDoorStage): Promise<void> {
 }
 
 /**
- * The setup page's "hear the songs instead" fake door under "Just me"
- * (lib/solo-listen-door.ts): `shown` once per page load that drew it,
- * `tapped` once per page load. Bar: tapped ÷ shown ≥ 10% after a week.
+ * RETIRED 2026-12-09 — the setup page's "hear the songs instead" fake door
+ * under "Just me". It read 8.4% tapped (3,263 of 39,058, 2026-12-01 → 12-09)
+ * against a 10% bar, so no solo listening game was built and the link came
+ * down. The recorder and the pulse stay so a page cached before the removal
+ * still lands its count, and `npm run stats` keeps the history readable;
+ * nothing on the site sends it any more.
  */
+export type SoloListenDoorStage = "shown" | "tapped";
+
+export const SOLO_LISTEN_DOOR_STAGES: readonly SoloListenDoorStage[] = ["shown", "tapped"];
+
 export function recordSoloListenDoor(stage: SoloListenDoorStage): Promise<void> {
   if (!SOLO_LISTEN_DOOR_STAGES.includes(stage)) return Promise.resolve();
   return bump(`solo_listen_door:${stage}`);

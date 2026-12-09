@@ -91,7 +91,13 @@ vi.mock("@/lib/kv", () => ({
 // routing decisions are built on them.
 vi.mock("@/lib/spotify", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/spotify")>();
-  return { ...actual, getPlaylistWithTracks: vi.fn(), getAlbumWithTracks: vi.fn(), getArtistTopTracks: vi.fn() };
+  return {
+    ...actual,
+    getPlaylistWithTracks: vi.fn(),
+    getAlbumWithTracks: vi.fn(),
+    getArtistTopTracks: vi.fn(),
+    searchArtists: vi.fn(),
+  };
 });
 
 /**
@@ -151,6 +157,9 @@ const artistUpstream = () => vi.mocked(spotify.getArtistTopTracks);
 const artistUpstreamCalls = () => artistUpstream().mock.calls.length;
 const artistUrlFor = (seed: string) => `https://open.spotify.com/artist/${playlistId(seed)}`;
 
+const searchUpstream = () => vi.mocked(spotify.searchArtists);
+const searchCalls = () => searchUpstream().mock.calls.length;
+
 beforeEach(() => {
   kv.mem.clear();
   kv.writes.length = 0;
@@ -164,6 +173,8 @@ beforeEach(() => {
   albumUpstream().mockResolvedValue(albumResult(["x1", "x2"]));
   artistUpstream().mockReset();
   artistUpstream().mockResolvedValue(artistResult(["r1", "r2", "r3"]));
+  searchUpstream().mockReset();
+  searchUpstream().mockResolvedValue([]);
 });
 
 describe("playlist cache", () => {
@@ -1916,5 +1927,104 @@ describe("an artist link (2026-11-10)", () => {
       kind: "artist",
     });
     expect(stat("playlist_refused:playlist_editorial")).toBe(0);
+  });
+});
+
+describe("an artist's name typed where the link goes (2026-12-09)", () => {
+  // `playlist_invalid:other` — text with no link — was the largest refusal
+  // bucket (1,141 in the week to 2026-12-09). A name is searched once,
+  // cached, played only on an exact match, and yields to every budget.
+  const day = new Date().toISOString().slice(0, 10);
+  const stat = (metric: string) =>
+    (kv.mem.get(`loop:stats:${day}:${metric}`)?.value as number | undefined) ?? 0;
+  const BAND_ID = playlistId("band");
+
+  it("plays the artist whose name matches exactly, through the artist path, and says which link it was", async () => {
+    searchUpstream().mockResolvedValue([
+      { id: BAND_ID, name: "The Beatles", popularity: 85 },
+      { id: playlistId("tribute"), name: "The Beatles Tribute Band", popularity: 10 },
+    ]);
+    const result = await loadPlaylist("  beatles ", "playlist-api", { market: "TW" as never });
+    expect(result.kind).toBe("artist");
+    expect(result.resolvedUrl).toBe(`https://open.spotify.com/artist/${BAND_ID}`);
+    expect(artistUpstream()).toHaveBeenCalledWith(BAND_ID, "TW", "US");
+    expect(searchCalls()).toBe(1);
+    expect(stat("playlist_name_search:found")).toBe(1);
+    expect(stat("playlist_artist:loaded")).toBe(1);
+    expect(stat("playlist_refused:invalid_playlist_url")).toBe(0);
+    // The search is a metered request: claimed and written like a load's.
+    const hour = new Date().toISOString().slice(0, 13);
+    expect(kv.mem.get(`spotify:budget:req:${hour}`)?.value).toBe(2);
+  });
+
+  it("caches the answer, so the same name in another spelling asks Spotify once", async () => {
+    searchUpstream().mockResolvedValue([{ id: BAND_ID, name: "AC/DC", popularity: 80 }]);
+    await loadPlaylist("acdc");
+    await loadPlaylist("AC DC");
+    await loadPlaylist("ＡＣ／ＤＣ");
+    expect(searchCalls()).toBe(1);
+    expect(artistUpstreamCalls()).toBe(1);
+  });
+
+  it("refuses a name with no exact artist in its own words, still filed as `other`, and caches that too", async () => {
+    searchUpstream().mockResolvedValue([
+      { id: BAND_ID, name: "Queen", popularity: 86 },
+      { id: playlistId("namesake"), name: "Bohemian Rhapsody", popularity: 7 },
+    ]);
+    await expect(loadPlaylist("bohemian rhapsody")).rejects.toMatchObject({
+      code: "artist_name_not_found",
+      status: 400,
+    });
+    await expect(loadPlaylist("Bohemian Rhapsody")).rejects.toMatchObject({ code: "artist_name_not_found" });
+    expect(searchCalls()).toBe(1);
+    expect(artistUpstreamCalls()).toBe(0);
+    expect(stat("playlist_name_search:none")).toBe(2);
+    expect(stat("playlist_invalid:other")).toBe(2);
+    expect(stat("playlist_refused:invalid_playlist_url")).toBe(2);
+    expect(isDeterministicPlaylistFailure("artist_name_not_found")).toBe(true);
+  });
+
+  it("does not search what is not a name: a paragraph, digits only, a link to elsewhere", async () => {
+    for (const text of [
+      "hey can you put on that song from last night at the party please",
+      "2024",
+      "https://example.com/my-mix",
+    ]) {
+      await loadPlaylist(text).catch(() => {});
+    }
+    expect(searchCalls()).toBe(0);
+  });
+
+  it("is not asked under pressure, and the host gets the refusal they got before — uncached", async () => {
+    kv.mem.set("spotify:cooldown", { value: { until: Date.now() + 60_000 }, expiresAt: Date.now() + 60_000 });
+    await expect(loadPlaylist("Beatles")).rejects.toMatchObject({ code: "invalid_playlist_url" });
+    expect(searchCalls()).toBe(0);
+    expect(stat("playlist_name_search:skipped")).toBe(1);
+    expect([...kv.mem.keys()].some((k) => k.startsWith("artistname:"))).toBe(false);
+  });
+
+  it("starts the shared cooldown on a 429, and caches nothing", async () => {
+    searchUpstream().mockRejectedValue(new spotify.SpotifyApiError("spotify_rate_limited", 429, { retryAfterSeconds: 120 }));
+    await expect(loadPlaylist("Beatles")).rejects.toMatchObject({ code: "invalid_playlist_url" });
+    expect(stat("playlist_name_search:skipped")).toBe(1);
+    expect([...kv.mem.keys()].some((k) => k.startsWith("artistname:"))).toBe(false);
+    expect((await getSpotifyServiceStatus()).throttled).toBe(true);
+  });
+
+  it("hands the resolved link to the client, and only for a typed name", async () => {
+    const post = (url: unknown) =>
+      postPlaylist(
+        new NextRequest("http://127.0.0.1:8000/api/playlist", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" },
+          body: JSON.stringify({ url }),
+        })
+      );
+    searchUpstream().mockResolvedValue([{ id: BAND_ID, name: "Beatles", popularity: 85 }]);
+    const named = await (await post("Beatles")).json();
+    expect(named.resolvedUrl).toBe(`https://open.spotify.com/artist/${BAND_ID}`);
+    expect(named.playlistKind).toBe("artist");
+    const linked = await (await post(artistUrlFor("x"))).json();
+    expect(linked.resolvedUrl).toBeUndefined();
   });
 });

@@ -37,7 +37,6 @@ import {
 import {
   reportDaily,
   reportGameStart,
-  reportSoloListenDoor,
   reportRefusal,
   reportRefusalRecovered,
   reportStarterThemeRow,
@@ -182,7 +181,6 @@ import {
 } from "@/lib/song-count";
 import { MIXED_MIN_CONTRIBUTORS, startState, type SetupMode } from "@/lib/start-status";
 import { setupForWho, soloRoster, whoFromSetup, type WhoPlaying } from "@/lib/who-playing";
-import { soloListenDoorDrawn } from "@/lib/solo-listen-door";
 
 // `CLIP_DURATIONS` and `MIXED_SAMPLE_COUNTS` were declared here until the form
 // started remembering itself. They are in lib/setup-memory.ts now, because
@@ -590,26 +588,6 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       resetRoom();
     }
     setWho(next);
-  }
-
-  // The "hear the songs instead" fake door under "Just me"
-  // (lib/solo-listen-door.ts): counted once when first drawn and once on its
-  // first tap, per page load. Drawn only once mounted, because the row a
-  // restore lands on is not known before the mount effect has read storage.
-  const soloListenShownRef = useRef(false);
-  const soloListenTappedRef = useRef(false);
-  const [soloListenOpen, setSoloListenOpen] = useState(false);
-  const soloListenDrawn = mounted && soloListenDoorDrawn({ who, singleMode: setupMode === "single" });
-  useEffect(() => {
-    if (!soloListenDrawn || soloListenShownRef.current) return;
-    soloListenShownRef.current = true;
-    reportSoloListenDoor("shown");
-  }, [soloListenDrawn]);
-  function openSoloListenDoor() {
-    setSoloListenOpen(true);
-    if (soloListenTappedRef.current) return;
-    soloListenTappedRef.current = true;
-    reportSoloListenDoor("tapped");
   }
 
   /**
@@ -1068,6 +1046,13 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       // What the link was, from the response: a playlist, an album or an
       // artist's top ten. Carried to the payload and the start beacon.
       const playlistKind = isPlaylistKind(data.playlistKind) ? data.playlistKind : undefined;
+      // An artist's name typed in the box comes back as the artist link it
+      // was read as (lib/artist-name.ts). That link, never the typed text, is
+      // what the game is keyed by and what the form remembers — only when it
+      // reads as one, so a stray field from the server changes nothing.
+      const playedUrl =
+        typeof data.resolvedUrl === "string" && playableRefOf(data.resolvedUrl) ? data.resolvedUrl : playlistUrl;
+      const playedRef = playableRefOf(playedUrl);
       // A solo order game draws both shuffles from one seed, so a finished
       // game can send a friend the same deal; a challenge game draws from the
       // challenger's. Every other game passes `undefined`, and `shuffle` /
@@ -1125,7 +1110,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
         setupSource: setupSourceFor(false),
         ...(playlistKind ? { playlistKind } : {}),
         // What a solo player's best is kept under (lib/streak.ts).
-        ...(currentPlaylistId ? { playlistRef: currentPlaylistId } : {}),
+        ...(playedRef ? { playlistRef: playedRef } : {}),
         ...(room ? { buzzerRoom: room } : {}),
         ...(seed !== undefined ? { seed } : {}),
         ...(challengeFor ? { challenge: { score: challengeFor.score, max: challengeFor.max } } : {}),
@@ -1159,7 +1144,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       // and writing it would replace the names the host typed last time.
       rememberSetup({
         mode: "single",
-        playlistUrl,
+        playlistUrl: playedUrl,
         playlistName: data.name,
         ...(room ? {} : { players: validPlayers }),
         clipDuration,
@@ -1167,7 +1152,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
         buzzer: Boolean(room),
         playStyle,
       });
-      rememberPlaylist(playlistUrl, data.name);
+      rememberPlaylist(playedUrl, data.name);
       router.push(gameHref);
     } catch (e: unknown) {
       const failed = failureOf(e, locale, "playlist_load_failed");
@@ -1784,20 +1769,6 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
                   question cost the guess game's Start button 256px on a
                   390x844 phone and put it well under the fold. */}
               <p className="who-sub">{copy.who[who].sub}</p>
-              {/* A question, not a feature: there is no listening game for
-                  one, and the tap is how we find out whether there should
-                  be (lib/solo-listen-door.ts). Right under the line that
-                  says "no audio", because that line is what it answers. */}
-              {soloListenDrawn &&
-                (soloListenOpen ? (
-                  <p className="who-sub" role="status">{copy.soloListenDoor.note}</p>
-                ) : (
-                  <p className="who-sub">
-                    <button type="button" className="text-link" onClick={openSoloListenDoor}>
-                      {copy.soloListenDoor.ask}
-                    </button>
-                  </p>
-                ))}
             </div>
 
             {setupMode === "single" && (

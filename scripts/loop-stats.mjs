@@ -1193,22 +1193,22 @@ if (soloFirst + partyAfterSolo + inviteTaps > 0) {
 }
 
 /**
- * The "hear the songs instead" fake door under "Just me"
- * (lib/solo-listen-door.ts), up since 2026-12-01.
+ * RETIRED 2026-12-09 — the "hear the songs instead" fake door under "Just
+ * me", up 2026-12-01. It read 8.4% tapped (3,263 of 39,058) against a 10%
+ * bar, so no solo listening game was built (D13 stands) and the link came
+ * down. Nothing sends `solo_listen_door:*` any more; the line stays so a
+ * window reaching back before the removal still reads.
  */
 const listenShown = get("solo_listen_door:shown");
 const listenTapped = get("solo_listen_door:tapped");
 if (listenShown + listenTapped > 0) {
   console.log(
-    `\nHear the songs instead (fake door under "Just me")  shown ${listenShown} · tapped ${listenTapped} (${pct(listenTapped, listenShown).trim()})`
+    `\nHear the songs instead (fake door under "Just me", retired 2026-12-09)  shown ${listenShown} · tapped ${listenTapped} (${pct(listenTapped, listenShown).trim()})`
   );
   console.log(
-    "  how to read it: `shown` is a setup page where Just me was the chosen row — the visitors\n" +
-      "  alone, and only them; `tapped` asked for a listening game that does not exist. Bar, set\n" +
-      "  2026-12-01: 10% after a week. At or over it, the order game's `before any reveal` pile is\n" +
-      "  people who came to hear songs, and a solo listening game is the thing to build. Well\n" +
-      "  under it, they did not want audio either: look at the landing, not at another game.\n" +
-      "  Read with --since 2026-12-01, and take the link down once it has answered."
+    "  how to read it: history only. It missed its 10% bar (8.4% over 2026-12-01 → 12-09),\n" +
+      "  so the order game's round-zero bounce is not read as people wanting audio: the next\n" +
+      "  look is the landing. Anything after 2026-12-09 is a page cached before the removal."
   );
 }
 
@@ -1639,7 +1639,7 @@ if (quizCreated + quizOpened + quizStarted + quizCompleted + quizBoard + quizOwn
     if (clamped > 0) {
       console.log(
         `  ${clamped} of ${quizCreated} quizzes were built shorter than the host asked for — ` +
-          "the playlist had fewer usable tracks, and the panel does not say so"
+          "the playlist had fewer usable tracks; the panel says so (builtShorterNote, since 2026-11-10)"
       );
     }
   }
@@ -1672,10 +1672,10 @@ if (quizCreated + quizOpened + quizStarted + quizCompleted + quizBoard + quizOwn
       );
     }
     console.log(
-      "  how to read it: until 2026-12-01 the page opened on title, so lyric makers were the ones who\n" +
-        "  chose it; from that day it opens on lyric, and the lyric row holds everyone who did not choose.\n" +
-        "  Never read a window across that day. After it, lyric finishers per quiz falling to title's\n" +
-        "  (0.3 before) says the default is not earning it — QUIZ_CREATE_DEFAULT_KIND in types/quiz.ts.\n" +
+      "  how to read it: the page opened on title until 2026-12-01, on lyric to 2026-12-09, and on\n" +
+        "  title again since; the row the page opens on holds everyone who did not choose. Never read a\n" +
+        "  window across a switch. The lyric days read 0.3 finishers per quiz against title's 0.4, and the\n" +
+        "  default went back — QUIZ_CREATE_DEFAULT_KIND in types/quiz.ts.\n" +
         "  Both `opens` columns are ceilings (a reload is a second open), as above."
     );
     const fallback = get("quiz_lyric_fallback");
@@ -1796,6 +1796,7 @@ const RENDERED_PREFIXES = [
   "playlist_invalid:",
   "playlist_album:",
   "playlist_artist:",
+  "playlist_name_search:",
   "game_kind:",
   "game_end_kind:",
   "game_left_kind:",
@@ -2080,6 +2081,22 @@ if (refusals.length > 0) {
         (artistsRefusedBefore > 0
           ? ` · refused before artists could play ${artistsRefusedBefore} (days before 2026-11-10)`
           : "")
+    );
+  }
+  // Text that read as a name, looked up as an artist (lib/artist-name.ts,
+  // 2026-12-09). `found` is also in `artist links: played` when the load
+  // went through; `none` and `skipped` are also in `not a link` above.
+  const nameFound = get("playlist_name_search:found");
+  const nameNone = get("playlist_name_search:none");
+  const nameSkipped = get("playlist_name_search:skipped");
+  if (nameFound + nameNone + nameSkipped > 0) {
+    console.log(
+      `  typed an artist's name: played as that artist ${nameFound} · no exact artist ${nameNone} · not asked (pressure or budget) ${nameSkipped}`
+    );
+    console.log(
+      "  how to read it: `found` over the three is how much of the old `not a link` pile was a name.\n" +
+        "  Bar, set 2026-12-09: `found` ≥ 15% of `not a link` after a week. `none` dominant is song\n" +
+        "  titles or playlist names typed in the box — a different search, not a looser match."
     );
   }
   const editorial = get("playlist_refused:playlist_editorial");

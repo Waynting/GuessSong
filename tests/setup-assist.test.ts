@@ -149,7 +149,9 @@ describe("the page remembers a game when it starts, and at no other time", () =>
   });
 
   it("keeps a playlist only once it has loaded, under the name the response gave it", () => {
-    expect(body).toMatch(/rememberPlaylist\(playlistUrl, data\.name\);/);
+    // The link that played: the typed text, or the artist link a typed name
+    // was read as (lib/artist-name.ts).
+    expect(body).toMatch(/rememberPlaylist\(playedUrl, data\.name\);/);
     expect(body).toMatch(/playlistName: data\.name,/);
     const loaded = body.indexOf('throw apiError(data, "playlist_load_failed");');
     expect(loaded).toBeGreaterThan(-1);

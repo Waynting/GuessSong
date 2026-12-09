@@ -70,11 +70,6 @@ export interface SetupCopy {
     group: { title: string; sub: string };
     mixed: { title: string; sub: string };
   };
-  /**
-   * The fake door under "Just me" (lib/solo-listen-door.ts): the link, and
-   * what it says once tapped — not built, counted, and what plays clips today.
-   */
-  soloListenDoor: { ask: string; note: string };
   faqs: { q: string; a: string }[];
 
   playlistLabel: string;
@@ -234,7 +229,8 @@ export interface SetupCopy {
   };
 }
 
-const PLAYLIST_PLACEHOLDER = "https://open.spotify.com/playlist/... or /album/... or /artist/...";
+/** A link's shape, then the other way in: an artist's name (lib/artist-name.ts, 2026-12-09). */
+const PLAYLIST_PLACEHOLDER = "A Spotify playlist, album or artist link — or an artist's name";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -246,12 +242,6 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       solo: { title: "Just me", sub: ORDER_BLURB },
       group: { title: "A group", sub: "Play a clip, everyone shouts the title." },
       mixed: { title: "Everyone's playlists", sub: "Everyone adds a playlist, guess whose song." },
-    },
-    soloListenDoor: {
-      ask: "Rather hear the songs? Guess by listening →",
-      note:
-        "A listening game for one isn't built yet. Your tap was counted, and if enough people ask, " +
-        "it's what gets built next. Today, \"A group\" plays the clips — you can play it alone and score yourself.",
     },
     faqs: [
       {
@@ -454,12 +444,6 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       group: { title: "Um grupo", sub: "Toca um trecho, todo mundo grita o nome da música." },
       mixed: { title: "Playlist de cada um", sub: "Cada um adiciona uma playlist; adivinhem de quem é a música." },
     },
-    soloListenDoor: {
-      ask: "Prefere ouvir as músicas? Adivinhar ouvindo →",
-      note:
-        "O jogo de ouvir para uma pessoa só ainda não existe. Seu toque foi contado e, se bastante gente pedir, " +
-        "é o próximo a ser feito. Por enquanto, \"Um grupo\" toca os trechos — dá para jogar sozinho e marcar os próprios pontos.",
-    },
     faqs: [
       {
         q: "Como se joga o jogo de adivinhar a música?",
@@ -480,7 +464,7 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     ],
 
     playlistLabel: "Playlist, álbum ou artista do Spotify",
-    playlistPlaceholder: "https://open.spotify.com/playlist/... ou /album/... ou /artist/...",
+    playlistPlaceholder: "Link de playlist, álbum ou artista do Spotify — ou o nome de um artista",
     collectLabel: "Juntar playlists",
     useQrInstead: "Usar um QR code →",
 
