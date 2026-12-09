@@ -1796,6 +1796,7 @@ const RENDERED_PREFIXES = [
   "playlist_invalid:",
   "playlist_album:",
   "playlist_artist:",
+  "playlist_name_search:",
   "game_kind:",
   "game_end_kind:",
   "game_left_kind:",
@@ -2080,6 +2081,22 @@ if (refusals.length > 0) {
         (artistsRefusedBefore > 0
           ? ` · refused before artists could play ${artistsRefusedBefore} (days before 2026-11-10)`
           : "")
+    );
+  }
+  // Text that read as a name, looked up as an artist (lib/artist-name.ts,
+  // 2026-12-09). `found` is also in `artist links: played` when the load
+  // went through; `none` and `skipped` are also in `not a link` above.
+  const nameFound = get("playlist_name_search:found");
+  const nameNone = get("playlist_name_search:none");
+  const nameSkipped = get("playlist_name_search:skipped");
+  if (nameFound + nameNone + nameSkipped > 0) {
+    console.log(
+      `  typed an artist's name: played as that artist ${nameFound} · no exact artist ${nameNone} · not asked (pressure or budget) ${nameSkipped}`
+    );
+    console.log(
+      "  how to read it: `found` over the three is how much of the old `not a link` pile was a name.\n" +
+        "  Bar, set 2026-12-09: `found` ≥ 15% of `not a link` after a week. `none` dominant is song\n" +
+        "  titles or playlist names typed in the box — a different search, not a looser match."
     );
   }
   const editorial = get("playlist_refused:playlist_editorial");

@@ -268,7 +268,9 @@ describe("the payload carries the ref", () => {
   it("is set by the single-link start only", () => {
     const page = read("app/setup-page.tsx");
     expect(page.match(/playlistRef:/g)).toHaveLength(1);
-    expect(page).toMatch(/\.\.\.\(currentPlaylistId \? \{ playlistRef: currentPlaylistId \} : \{\}\),/);
+    // The link that played — a typed artist name is keyed by the artist link it was read as.
+    expect(page).toMatch(/\.\.\.\(playedRef \? \{ playlistRef: playedRef \} : \{\}\),/);
+    expect(page).toMatch(/const playedRef = playableRefOf\(playedUrl\);/);
   });
 });
 

@@ -83,6 +83,7 @@ export type AppErrorCode =
   | "album_not_found"
   // An artist link Spotify has no artist for, or lists nothing for in this market
   | "artist_not_found"
+  | "artist_name_not_found"
   | "artist_empty"
   | "playlist_editorial"
   | "playlist_empty"
@@ -319,6 +320,16 @@ export const ERROR_MESSAGES: Record<AppErrorCode, Record<ErrorLocale, string>> =
     en: "Spotify has no artist at that link. Check the link, or paste a playlist instead.",
     zh: "Spotify 上找不到這位歌手。請檢查連結，或改貼一個歌單。",
     pt: "O Spotify não tem nenhum artista nesse link. Confira o link ou cole uma playlist.",
+  },
+  /*
+   * Text with no link in it, looked up as an artist's name and not found
+   * exactly (lib/artist-name.ts). Deterministic for that spelling: editing
+   * the text is a new key, which is all the setup page's memo needs.
+   */
+  artist_name_not_found: {
+    en: "We couldn't find an artist with exactly that name on Spotify. Check the spelling, or paste a playlist, album or artist link.",
+    zh: "Spotify 上找不到名字完全相同的歌手。請檢查拼字，或改貼歌單、專輯或歌手連結。",
+    pt: "Não encontramos no Spotify um artista com exatamente esse nome. Confira a grafia ou cole o link de uma playlist, álbum ou artista.",
   },
   artist_empty: {
     en: "Spotify lists no songs for this artist where you are. Paste a playlist instead.",
@@ -1035,6 +1046,8 @@ const DETERMINISTIC_PLAYLIST_CODES = new Set<AppErrorCode>([
   // An artist Spotify has not got, or lists nothing for in this market.
   "artist_not_found",
   "artist_empty",
+  // That exact spelling has no artist; a day's cache answers it the same.
+  "artist_name_not_found",
   "playlist_editorial",
   "playlist_empty",
 ]);

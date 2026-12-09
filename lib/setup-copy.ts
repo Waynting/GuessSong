@@ -229,7 +229,8 @@ export interface SetupCopy {
   };
 }
 
-const PLAYLIST_PLACEHOLDER = "https://open.spotify.com/playlist/... or /album/... or /artist/...";
+/** A link's shape, then the other way in: an artist's name (lib/artist-name.ts, 2026-12-09). */
+const PLAYLIST_PLACEHOLDER = "A Spotify playlist, album or artist link — or an artist's name";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -463,7 +464,7 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     ],
 
     playlistLabel: "Playlist, álbum ou artista do Spotify",
-    playlistPlaceholder: "https://open.spotify.com/playlist/... ou /album/... ou /artist/...",
+    playlistPlaceholder: "Link de playlist, álbum ou artista do Spotify — ou o nome de um artista",
     collectLabel: "Juntar playlists",
     useQrInstead: "Usar um QR code →",
 

@@ -942,3 +942,41 @@ export async function getArtistTopTracks(
     return { name: credited, tracks, market: used, requests };
   });
 }
+
+/** How many artists a name search reads: enough for an exact name ranked under a more popular near-miss. */
+export const ARTIST_SEARCH_LIMIT = 5;
+
+/**
+ * One call to `GET /search?type=artist`: the artists Spotify ranks for
+ * `query`, in its order, as `{id, name, popularity}`. Matching the name is the caller's
+ * (`pickArtistByName` in lib/artist-name.ts), and so is every budget and
+ * cache — this is only ever reached through `lib/playlist-cache.ts`. A 429
+ * is the shared cooldown's code, as on every other read; anything else is
+ * `playlist_load_failed` with the detail for the log.
+ */
+export async function searchArtists(
+  query: string
+): Promise<Array<{ id: string; name: string; popularity: number }>> {
+  return withSpotifyToken(async (token) => {
+    const url =
+      `${SPOTIFY_API_BASE}/search?type=artist&limit=${ARTIST_SEARCH_LIMIT}` + `&q=${encodeURIComponent(query)}`;
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (response.status === 401) throw new SpotifyApiError("playlist_load_failed", 401);
+    if (response.status === 429) {
+      throw new SpotifyApiError(RATE_LIMITED_CODE, 429, { retryAfterSeconds: parseRetryAfter(response) });
+    }
+    if (!response.ok) {
+      throw new SpotifyApiError("playlist_load_failed", response.status, {
+        detail: `artist search: ${response.status} ${response.statusText}`,
+      });
+    }
+    const body = (await response.json().catch(() => null)) as { artists?: { items?: unknown } } | null;
+    const items = Array.isArray(body?.artists?.items) ? (body.artists.items as unknown[]) : [];
+    return items.flatMap((item) => {
+      const a = item as { id?: unknown; name?: unknown; popularity?: unknown } | null;
+      return a && typeof a.id === "string" && /^[A-Za-z0-9]{22}$/.test(a.id) && typeof a.name === "string"
+        ? [{ id: a.id, name: a.name, popularity: typeof a.popularity === "number" ? a.popularity : 0 }]
+        : [];
+    });
+  });
+}

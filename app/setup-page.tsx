@@ -1046,6 +1046,13 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       // What the link was, from the response: a playlist, an album or an
       // artist's top ten. Carried to the payload and the start beacon.
       const playlistKind = isPlaylistKind(data.playlistKind) ? data.playlistKind : undefined;
+      // An artist's name typed in the box comes back as the artist link it
+      // was read as (lib/artist-name.ts). That link, never the typed text, is
+      // what the game is keyed by and what the form remembers — only when it
+      // reads as one, so a stray field from the server changes nothing.
+      const playedUrl =
+        typeof data.resolvedUrl === "string" && playableRefOf(data.resolvedUrl) ? data.resolvedUrl : playlistUrl;
+      const playedRef = playableRefOf(playedUrl);
       // A solo order game draws both shuffles from one seed, so a finished
       // game can send a friend the same deal; a challenge game draws from the
       // challenger's. Every other game passes `undefined`, and `shuffle` /
@@ -1103,7 +1110,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
         setupSource: setupSourceFor(false),
         ...(playlistKind ? { playlistKind } : {}),
         // What a solo player's best is kept under (lib/streak.ts).
-        ...(currentPlaylistId ? { playlistRef: currentPlaylistId } : {}),
+        ...(playedRef ? { playlistRef: playedRef } : {}),
         ...(room ? { buzzerRoom: room } : {}),
         ...(seed !== undefined ? { seed } : {}),
         ...(challengeFor ? { challenge: { score: challengeFor.score, max: challengeFor.max } } : {}),
@@ -1137,7 +1144,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       // and writing it would replace the names the host typed last time.
       rememberSetup({
         mode: "single",
-        playlistUrl,
+        playlistUrl: playedUrl,
         playlistName: data.name,
         ...(room ? {} : { players: validPlayers }),
         clipDuration,
@@ -1145,7 +1152,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
         buzzer: Boolean(room),
         playStyle,
       });
-      rememberPlaylist(playlistUrl, data.name);
+      rememberPlaylist(playedUrl, data.name);
       router.push(gameHref);
     } catch (e: unknown) {
       const failed = failureOf(e, locale, "playlist_load_failed");

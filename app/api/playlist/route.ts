@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     // The market an artist link is read in — the request's country, else the
     // deploy's default (lib/market.ts). A playlist or an album ignores it.
     const market = marketFromHeaders(req.headers);
-    const { kind, name, tracks, totalTracks, truncated, market: loadedMarket } = await loadPlaylist(
+    const { kind, name, tracks, totalTracks, truncated, market: loadedMarket, resolvedUrl } = await loadPlaylist(
       url,
       "playlist-api",
       { recheck: recheck === true || automatic, automatic, market }
@@ -75,7 +75,16 @@ export async function POST(req: NextRequest) {
 
     // `playlistKind` rides to the stored payload and its beacons, so the
     // album and artist lifts can be read by how their games end.
-    return NextResponse.json({ name, tracks, totalTracks, truncated, playlistKind: kind });
+    // `resolvedUrl` only when an artist's name was typed instead of a link:
+    // the setup page remembers that link, never the typed text.
+    return NextResponse.json({
+      name,
+      tracks,
+      totalTracks,
+      truncated,
+      playlistKind: kind,
+      ...(resolvedUrl ? { resolvedUrl } : {}),
+    });
   } catch (err: unknown) {
     const status = statusFor(err);
     // English, from the code — this line is a server log, and the sentence the

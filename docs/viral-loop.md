@@ -381,6 +381,7 @@ after it against each other, not against the week before.
 | Field | Meaning |
 |---|---|
 | `Hear the songs instead` | Retired. 8.4% tapped (3,263 of 39,058) over 2026-12-01 → 12-09 against a 10% bar, so the order game's round-zero bounce is not read as people who wanted audio and no solo listening game is built (D13 stands). The line prints as history; anything after this date is a page cached before the removal |
+| `typed an artist's name` (under `Playlist links refused`) | `playlist_name_search:<found\|none\|skipped>`. Text with no link that reads as a name is searched as an artist from this date. `found` also lands in `artist links: played`; `none` and `skipped` also stay in `not a link`, so that row keeps its meaning and falls only by the `found`. **Bar: `found` ≥ 15% of `not a link` after a week.** `none` dominant is song titles or playlist names typed in the box — a different search (tracks), not a looser match; `skipped` above a few percent is Spotify pressure, not the feature |
 | `kind` table (quiz) | `/quiz` opens on the duel again from this date. The nine lyric-default days read lyric 0.8 opens / 0.3 finishers per quiz (183) against title 1.2 / 0.4 (166) — the rule written on 2026-12-01 put it back. Read `quiz_kind:*` inside 12-01 → 12-08 or from 12-09 on, never across |
 
 **What stepped down on 2026-09-30, and why:**

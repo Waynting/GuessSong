@@ -20,12 +20,41 @@ loads / 1,903 requests in 24h (1.77 a load, none refused), playlist cache
   pulse kind and the stats line stay (marked retired), the `daily_door`
   pattern.
 
+### Added
+
+- **Typing an artist's name where the link goes plays that artist's top
+  ten** (`lib/artist-name.ts`, `resolveArtistName` in
+  `lib/playlist-cache.ts`, `searchArtists` in `lib/spotify.ts`). Text with
+  no link in it was the largest refusal bucket (1,141 of 3,644 in the week
+  to 2026-12-09) while artist links had become the most-played lift. Played
+  only when Spotify's first artist result has exactly that name (one fold:
+  case, width, spacing, punctuation, Latin accents, a leading "the",
+  Traditional/Simplified) and popularity ≥ 20 — checked live on 2026-12-09:
+  "beyonce", "Anitta", "bad bunny", "queen" play; "bohemian rhapsody",
+  "despacito", "80s" and "my party mix" are refused with the new
+  `artist_name_not_found` (en/zh/pt, deterministic, `wrong_link` help).
+  A search claims both Spotify budgets and is written to the requests line;
+  under pressure it is not asked and the old refusal stands. Cached as
+  `artistname:v1:<key>` (a month found, a day not). The response carries
+  `resolvedUrl`, and the setup page remembers that link, not the text. The
+  setup field's placeholder says it. Counted as
+  `playlist_name_search:<found|none|skipped>`.
+
 ### Changed
 
 - **`/quiz` opens on the duel again** (`QUIZ_CREATE_DEFAULT_KIND = "title"`).
   Nine days on the lyric pill read 0.8 opens and 0.3 finishers per quiz for
   lyric (183 quizzes) against 1.2 and 0.4 for the duel (166); the rule set
   with the flip on 2026-12-01 puts it back. Small sample, noted.
+
+### Known gaps
+
+- A name Spotify credits in another language is not found: 周杰倫 is "Jay
+  Chou" there, and no fold bridges a translation.
+- A small artist ranked under a bigger, similarly named one, or under
+  popularity 20, is refused; the sentence sends the host to paste the link.
+- `/quiz` takes a name too (it shares `loadPlaylist`), but its field's
+  placeholder still shows only a link.
 
 ## [1.27.2] - 2026-12-07
 

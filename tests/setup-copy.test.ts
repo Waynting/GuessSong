@@ -96,7 +96,7 @@ describe("the setup copy table", () => {
       mixed: { title: "Everyone's playlists", sub: "Everyone adds a playlist, guess whose song." },
     });
     expect(en.playlistLabel).toBe("Spotify Playlist, Album or Artist");
-    expect(en.playlistPlaceholder).toBe("https://open.spotify.com/playlist/... or /album/... or /artist/...");
+    expect(en.playlistPlaceholder).toBe("A Spotify playlist, album or artist link — or an artist's name");
     expect(en.playerPlaceholder(1)).toBe("Player 1");
     expect(en.removePlayer(2)).toBe("Remove player 2");
     expect(en.addPlayer).toBe("Add Player");

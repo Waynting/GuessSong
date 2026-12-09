@@ -42,8 +42,10 @@ import {
   getArtistTopTracks,
   getPlaylistWithTracks,
   isSpotifyEditorial,
+  searchArtists,
   SpotifyApiError,
 } from "@/lib/spotify";
+import { artistNameKey, looksLikeArtistName, pickArtistByName } from "@/lib/artist-name";
 import { defaultMarket, type Market } from "@/lib/market";
 import {
   classifySpotifyLink,
@@ -63,6 +65,7 @@ import {
   isPlaylistRefusalCode,
   recordPlaylistArtist,
   recordPlaylistKindLoaded,
+  recordPlaylistNameSearch,
   recordPlaylistInvalid,
   recordPlaylistRecheck,
   recordPlaylistRefused,
@@ -349,6 +352,12 @@ export interface LoadedPlaylist {
   truncated: boolean;
   /** An artist's top tracks only: the market they were read in, which is part of the key. */
   market?: Market;
+  /**
+   * Present only when what was sent was an artist's name, not a link
+   * (lib/artist-name.ts): the artist link it was read as, so the setup page
+   * remembers a link and the recent chip replays one, never the typed text.
+   */
+  resolvedUrl?: string;
 }
 
 /**
@@ -1236,6 +1245,65 @@ function invalidKindOf(err: unknown): PlaylistInvalidKind | null {
   return null;
 }
 
+/** A typed name Spotify has an exact artist for: held a month — an artist's id does not change. */
+const ARTIST_NAME_FOUND_TTL_SECONDS = 30 * 24 * 60 * 60;
+/** A typed name with no exact artist: held a day, so a mashed Start is not a search per press. */
+const ARTIST_NAME_NONE_TTL_SECONDS = 24 * 60 * 60;
+
+type ArtistNameEntry = { id: string; name: string } | { none: true };
+
+function artistNameCacheKey(text: string): string {
+  return `artistname:v1:${artistNameKey(text)}`;
+}
+
+/**
+ * An artist for a typed name (lib/artist-name.ts), or `null` when Spotify has
+ * no artist by exactly that name, or `"skipped"` when it was not asked.
+ *
+ * A nicety, so it yields before anything else does: under any of the site
+ * notice's pressure keys, or refused by either budget, the name is not
+ * searched and the host gets the refusal they got before this existed. A
+ * search is a request Spotify meters against the one shared quota, so it
+ * claims the same two budgets a load does and is written to the requests
+ * line; a 429 starts the shared cooldown like any other. Only a clean answer
+ * is cached — `"skipped"` never is, the preview cache's `unavailable` rule.
+ */
+async function resolveArtistName(text: string): Promise<{ id: string; name: string } | null | "skipped"> {
+  const key = artistNameCacheKey(text);
+  try {
+    const kv = await getKvStore();
+    const cached = await kv.get<ArtistNameEntry>(key);
+    if (cached && "none" in cached) return null;
+    if (cached && typeof cached.id === "string") return cached;
+  } catch {
+    // An unreadable cache is a miss; the budgets below still bound the cost.
+  }
+
+  if (await spotifyUnderPressure()) return "skipped";
+  if (!(await claimGlobalBudget())) return "skipped";
+  const now = new Date();
+  if (!(await claimDailyBudget(now))) return "skipped";
+
+  let picked: { id: string; name: string } | null;
+  try {
+    picked = pickArtistByName(text, await searchArtists(text.normalize("NFKC").trim()));
+    await recordUpstreamRequests(now, 1);
+  } catch (err) {
+    if (err instanceof SpotifyApiError) await recordUpstreamRequests(now, 1);
+    if (err instanceof SpotifyApiError && err.status === 429) await startCooldown(err.retryAfterSeconds);
+    console.warn("[playlist-cache] artist name search failed:", err instanceof Error ? err.message : err);
+    return "skipped";
+  }
+
+  try {
+    const kv = await getKvStore();
+    await kv.set(key, picked ?? { none: true }, picked ? ARTIST_NAME_FOUND_TTL_SECONDS : ARTIST_NAME_NONE_TTL_SECONDS);
+  } catch {
+    // Not cached; the answer still stands for this request.
+  }
+  return picked;
+}
+
 /**
  * What was pasted, as a playlist or an album — following a short link to
  * find out when that is what it takes.
@@ -1247,7 +1315,7 @@ function invalidKindOf(err: unknown): PlaylistInvalidKind | null {
  * pasted a track "we're rate limited, try again in 60s" sends them back
  * with the same track.
  */
-async function playableFor(pasted: string): Promise<PlayableLink> {
+async function playableFor(pasted: string): Promise<{ link: PlayableLink; byName: boolean }> {
   let link = classifySpotifyLink(pasted);
 
   if (link.kind === "shortlink") {
@@ -1266,7 +1334,7 @@ async function playableFor(pasted: string): Promise<PlayableLink> {
 
   // A playlist or an album reached through a short link is that thing. The
   // question the counter answers is what people are trying to play.
-  if (isPlayableLink(link)) return link;
+  if (isPlayableLink(link)) return { link, byName: false };
   if (isNamedLinkKind(link.kind)) {
     throw new PlaylistLinkError(NAMED_LINK_CODES[link.kind], link.kind);
   }
@@ -1276,6 +1344,15 @@ async function playableFor(pasted: string): Promise<PlayableLink> {
   // never off a followed short link: a short link that led nowhere usable
   // was thrown above as `shortlink`.
   const kind = unplayableKind(pasted);
+  // Text with no link in it may be an artist's name (lib/artist-name.ts).
+  // Not found is its own sentence but the same bucket, so `playlist_invalid`
+  // stays comparable with every week before; not asked is the old refusal.
+  if (kind === "other" && looksLikeArtistName(pasted)) {
+    const named = await resolveArtistName(pasted);
+    await recordPlaylistNameSearch(named === "skipped" ? "skipped" : named ? "found" : "none");
+    if (named && named !== "skipped") return { link: { kind: "artist", id: named.id }, byName: true };
+    if (named === null) throw new PlaylistLinkError("artist_name_not_found", kind);
+  }
   throw new PlaylistLinkError(unplayableLinkCode(kind), kind);
 }
 
@@ -1284,10 +1361,19 @@ async function loadPlaylistUncounted(
   source: PlaylistLoadSource,
   options: LoadOptions
 ): Promise<LoadedPlaylist> {
-  const found = await playableFor(playlistUrl);
+  const { link: found, byName } = await playableFor(playlistUrl);
   // An artist's key carries the market; nothing else's does.
   const link: KeyedLink =
     found.kind === "artist" ? { ...found, market: options.market ?? defaultMarket() } : found;
+  const loaded = await loadKeyed(link, source, options);
+  return byName ? { ...loaded, resolvedUrl: playableUrl(found) } : loaded;
+}
+
+async function loadKeyed(
+  link: KeyedLink,
+  source: PlaylistLoadSource,
+  options: LoadOptions
+): Promise<LoadedPlaylist> {
 
   // Checked here as well as inside getPlaylistWithTracks so it stays true
   // during a cooldown: an editorial playlist is permanently unsupported, and

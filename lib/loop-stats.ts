@@ -1721,6 +1721,22 @@ export function recordPlaylistAlbum(outcome: PlaylistAlbumOutcome): Promise<void
   return bump(`playlist_album:${outcome}`);
 }
 
+/**
+ * Text with no link in it that read as a name and was looked up as an
+ * artist (lib/artist-name.ts, 2026-12-09): `found` an exact artist and went
+ * on to load as one (also `playlist_artist:loaded`), `none` had no exact
+ * match (also `playlist_invalid:other`), `skipped` was not asked — pressure
+ * or a budget — and got the old refusal (also `playlist_invalid:other`).
+ */
+export type PlaylistNameSearchOutcome = "found" | "none" | "skipped";
+
+export const PLAYLIST_NAME_SEARCH_OUTCOMES: readonly PlaylistNameSearchOutcome[] = ["found", "none", "skipped"];
+
+export function recordPlaylistNameSearch(outcome: PlaylistNameSearchOutcome): Promise<void> {
+  if (!PLAYLIST_NAME_SEARCH_OUTCOMES.includes(outcome)) return Promise.resolve();
+  return bump(`playlist_name_search:${outcome}`);
+}
+
 /** An artist link's outcome (`PlaylistArtistOutcome`), written like the album's. */
 export function recordPlaylistArtist(outcome: PlaylistArtistOutcome): Promise<void> {
   if (!PLAYLIST_ARTIST_OUTCOMES.includes(outcome)) return Promise.resolve();
