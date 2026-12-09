@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+From the stats read of 2026-12-09: ~3,300 games a day, Spotify at 1,078
+loads / 1,903 requests in 24h (1.77 a load, none refused), playlist cache
+74.1%, preview cache 88.8%.
+
+### Removed
+
+- **The "hear the songs instead" fake door under "Just me"** — it read 8.4%
+  tapped (3,263 of 39,058, 2026-12-01 → 12-09) against its 10% bar, so no
+  solo listening game is built and D13 stands. `lib/solo-listen-door.ts`,
+  the link, its copy and `reportSoloListenDoor` are gone; the recorder, the
+  pulse kind and the stats line stay (marked retired), the `daily_door`
+  pattern.
+
+### Changed
+
+- **`/quiz` opens on the duel again** (`QUIZ_CREATE_DEFAULT_KIND = "title"`).
+  Nine days on the lyric pill read 0.8 opens and 0.3 finishers per quiz for
+  lyric (183 quizzes) against 1.2 and 0.4 for the duel (166); the rule set
+  with the flip on 2026-12-01 puts it back. Small sample, noted.
+
 ## [1.27.2] - 2026-12-07
 
 From a player report: "the game won't play the versions of the song we have

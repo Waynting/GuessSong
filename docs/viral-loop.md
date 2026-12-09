@@ -376,6 +376,13 @@ after it against each other, not against the week before.
 | `"made it public" pressed` → `replayed` | Was 712 of 1,199 presses (59%) in the week to this date: the button accepted a press inside the 15s in which the server replays its 404. From this date the button counts down `RECHECK_HOLD_MS` (16s) after every answer a request brought back about a private link, so `replayed` should fall toward zero and `found + missing` hold or rise. `pressed` itself will fall — the presses that asked nobody are gone — so read `found`, not the total |
 | `kind` table (quiz) | `/quiz` opens on the lyric pill from this date (`QUIZ_CREATE_DEFAULT_KIND`). Before it the lyric row was makers who chose it; after it, everyone who did not choose. Never read a window across the day. The read after it: lyric finishers per quiz against title's 0.3 — at or under that and the default goes back. `lyric lookups` and `asked for lyric questions and got the duel` rise with it by construction; `could not ask` staying at a few percent is LRCLIB coping with the extra creations |
 
+### Changed 2026-12-09 — the listening door down, the quiz back on the duel
+
+| Field | Meaning |
+|---|---|
+| `Hear the songs instead` | Retired. 8.4% tapped (3,263 of 39,058) over 2026-12-01 → 12-09 against a 10% bar, so the order game's round-zero bounce is not read as people who wanted audio and no solo listening game is built (D13 stands). The line prints as history; anything after this date is a page cached before the removal |
+| `kind` table (quiz) | `/quiz` opens on the duel again from this date. The nine lyric-default days read lyric 0.8 opens / 0.3 finishers per quiz (183) against title 1.2 / 0.4 (166) — the rule written on 2026-12-01 put it back. Read `quiz_kind:*` inside 12-01 → 12-08 or from 12-09 on, never across |
+
 **What stepped down on 2026-09-30, and why:**
 
 - `quiz_share:owner:copied` now means only "the share button had no share sheet and fell back to the clipboard". Copy-button taps moved to `quiz_copy:owner:copied`. Before this date the two were one number.

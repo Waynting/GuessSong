@@ -30,7 +30,6 @@
  * was trying to measure.
  */
 
-import { SOLO_LISTEN_DOOR_STAGES, type SoloListenDoorStage } from "@/lib/solo-listen-door";
 import { dayBucket, getKvStore } from "@/lib/kv";
 import { SITE_LOCALES, type AppErrorCode, type SiteLocale } from "@/lib/error-messages";
 import type { LoopSurface } from "@/lib/loop-links";
@@ -1831,10 +1830,17 @@ export function recordDailyDoor(stage: DailyDoorStage): Promise<void> {
 }
 
 /**
- * The setup page's "hear the songs instead" fake door under "Just me"
- * (lib/solo-listen-door.ts): `shown` once per page load that drew it,
- * `tapped` once per page load. Bar: tapped ÷ shown ≥ 10% after a week.
+ * RETIRED 2026-12-09 — the setup page's "hear the songs instead" fake door
+ * under "Just me". It read 8.4% tapped (3,263 of 39,058, 2026-12-01 → 12-09)
+ * against a 10% bar, so no solo listening game was built and the link came
+ * down. The recorder and the pulse stay so a page cached before the removal
+ * still lands its count, and `npm run stats` keeps the history readable;
+ * nothing on the site sends it any more.
  */
+export type SoloListenDoorStage = "shown" | "tapped";
+
+export const SOLO_LISTEN_DOOR_STAGES: readonly SoloListenDoorStage[] = ["shown", "tapped"];
+
 export function recordSoloListenDoor(stage: SoloListenDoorStage): Promise<void> {
   if (!SOLO_LISTEN_DOOR_STAGES.includes(stage)) return Promise.resolve();
   return bump(`solo_listen_door:${stage}`);

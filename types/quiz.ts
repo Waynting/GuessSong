@@ -131,8 +131,15 @@ export const DEFAULT_QUIZ_KIND: QuizKind = "title";
  * lyric row holds every maker who did not choose, so it is no longer "the
  * keener makers": read it against its own days after the switch, and put this
  * back to `title` if lyric finishers per quiz fall to the duel's.
+ *
+ * Back to `title` on 2026-12-09, by that rule: in the nine days on the lyric
+ * pill (2026-12-01 → 12-09) lyric read 0.8 opens and 0.3 finishers per quiz
+ * (183 quizzes) against the duel's 1.2 and 0.4 (166). A small sample, and the
+ * duel's makers chose it, but the rule was written before the read. Lyric is
+ * one tap away; to try the default again, it needs a reason the last flip
+ * did not have, not a second look at the same numbers.
  */
-export const QUIZ_CREATE_DEFAULT_KIND: QuizKind = "lyric";
+export const QUIZ_CREATE_DEFAULT_KIND: QuizKind = "title";
 
 export function isQuizKind(value: unknown): value is QuizKind {
   return typeof value === "string" && (QUIZ_KINDS as readonly string[]).includes(value);

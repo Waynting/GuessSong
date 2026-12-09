@@ -99,7 +99,7 @@ import { isSoloStep, type SoloStep } from "@/lib/solo-party";
 import { isBestOutcome, isStreakBand, type BestOutcome, type StreakBand } from "@/lib/streak";
 import { SOLO_INVITE_OUTCOMES, type SoloInviteOutcome } from "@/lib/loop-stats";
 import { DAILY_DOOR_STAGES, type DailyDoorStage } from "@/lib/loop-stats";
-import { isSoloListenDoorStage, type SoloListenDoorStage } from "@/lib/solo-listen-door";
+import { SOLO_LISTEN_DOOR_STAGES, type SoloListenDoorStage } from "@/lib/loop-stats";
 import { MUSIC_AGE_OUTCOMES, type MusicAgeOutcome } from "@/lib/loop-stats";
 import { LYRIC_LINE_ROUND_OUTCOMES, type LyricLineRoundOutcome } from "@/lib/loop-stats";
 import { isChallengeStep, type ChallengeStep } from "@/lib/challenge";
@@ -475,8 +475,10 @@ export function parsePulse(body: unknown): PulseEvent | null {
 
   if (raw.kind === "solo_listen_door") {
     // The stage is the whole event and a key tail; an undeclared one is refused.
-    if (!isSoloListenDoorStage(raw.stage)) return null;
-    return { kind: "solo_listen_door", stage: raw.stage };
+    if (typeof raw.stage !== "string" || !(SOLO_LISTEN_DOOR_STAGES as readonly string[]).includes(raw.stage)) {
+      return null;
+    }
+    return { kind: "solo_listen_door", stage: raw.stage as SoloListenDoorStage };
   }
 
   if (raw.kind === "daily") {
