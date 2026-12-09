@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-09
+
 From the stats read of 2026-12-09: ~3,300 games a day, Spotify at 1,078
 loads / 1,903 requests in 24h (1.77 a load, none refused), playlist cache
 74.1%, preview cache 88.8%.
