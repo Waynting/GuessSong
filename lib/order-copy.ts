@@ -44,17 +44,17 @@ import { LOOP_QR_CAPTION } from "@/lib/loop-links";
 import { SETUP_COPY } from "@/lib/setup-copy";
 import { TEAM_NAMES, type TeamSide } from "@/lib/teams";
 
-export const ORDER_LOCALES = ["en", "pt"] as const;
+export const ORDER_LOCALES = ["en", "pt", "zh"] as const;
 export type OrderLocale = (typeof ORDER_LOCALES)[number];
 
 /** The page's language for a payload's `locale`: absent (or anything else) is English. */
 export function orderLocaleOf(locale: GameLocale | undefined): OrderLocale {
-  return locale === "pt" ? "pt" : "en";
+  return locale === "pt" || locale === "zh" ? locale : "en";
 }
 
 /** The `lang` attribute for the page's main container, or undefined for the document's own. */
 export function orderLang(locale: OrderLocale): string | undefined {
-  return locale === "pt" ? "pt-BR" : undefined;
+  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : undefined;
 }
 
 export interface OrderCopy {
@@ -355,6 +355,100 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
       copied: "Copiado ✓",
       tomorrow: "Amanhã tem mais cinco.",
       gridAria: (score, size) => `${score} de ${size} no lugar`,
+    },
+  },
+  /*
+   * Traditional Chinese (Taiwan), in the Chinese setup page's voice: the game
+   * is 「排順序」, a round is 「回合」, the oldest song 「最舊的那首」, the
+   * teams 「A 隊／B 隊」. Chinese runs shorter than English, so every
+   * one-line slot at 390px has room.
+   */
+  zh: {
+    loading: "讀取中…",
+
+    round: "回合",
+    endGame: "結束遊戲",
+
+    prompt: {
+      revealed: "由舊到新，這是正確順序",
+      phones: "每個人在自己的手機上排。在這裡移動一張，你的答案也算",
+      solo: "最舊的放最上面。拖曳卡片排好順序，再公布",
+      unsure: "不確定？直接公布也可以，用猜的也算。",
+    },
+
+    cardAria: (title, position, total) => `${title}，第 ${position} 張，共 ${total} 張。用方向鍵移動。`,
+    rankAria: (rank) => `第 ${rank} 名`,
+    cardLetterAria: (letter) => `卡片 ${letter}`,
+    fromPlaylists: (names) => `${names.join("、")} 的歌單`,
+    yours: (slot) => `你排第 ${slot}`,
+
+    room: {
+      reconnect: "重新連線",
+      connecting: (code) => `正在連線到房間 ${code}…`,
+      noPhones: (code) => `房間 ${code} · 還沒有手機加入`,
+      lockedIn: (code, locked, total) => `房間 ${code} · ${total} 支手機中有 ${locked} 支已鎖定`,
+    },
+
+    reveal: "公布年份 →",
+
+    phone: {
+      here: "（這裡）",
+      didntPlay: "沒有玩",
+      didntLock: "沒有鎖定",
+      fullOrder: (points) => `全部排對 +${points}`,
+      oldestRight: (points) => `最舊的對了 +${points}`,
+      noPoints: "沒有得分",
+    },
+
+    nextRound: "下一回合 →",
+    seeFinalScores: "看最終分數 →",
+
+    result: {
+      allRight: "每張卡片都在對的位置",
+      partial: (inPlace, total, oldest) => `${total} 張中有 ${inPlace} 張在對的位置 · 最舊的 ${oldest ? "✓" : "✗"}`,
+      untouched: "沒有動過卡片。下一回合拖曳卡片才能得分。",
+      awarded: (points, name) => `+${points} 分 → ${name}`,
+      fullOrderMissed: (points) => `全部排對 +${points}，這次沒中`,
+      whoCalled: (points) => `誰喊出了完整順序？（+${points} 分）`,
+      oldestLabel: (points) => `最舊的那首 +${points}`,
+      notThisTime: "這次沒中",
+      oldestAwarded: (points, name) => `+${points} 分 → ${name}`,
+    },
+
+    gameOver: "遊戲結束",
+    finalScores: "最終分數",
+    pts: "分",
+    playAgain: "再玩一次 →",
+    saveResults: "儲存結果",
+    copyMix: "複製混合歌單",
+    mixCopied: "已複製 ✓",
+    mixAria: "混合歌單，可以直接複製",
+    mixedNextGame: "下一場：每個人帶自己的歌單 →",
+    qrCaption: "掃碼自己開一局",
+
+    scoreboard: "計分板",
+
+    teams: {
+      names: SETUP_COPY.zh.teams.names,
+      tie: "平手",
+      wins: (team) => `${team}獲勝`,
+      ptsEach: "分（每人）",
+      vs: (team, total) => `對 ${team} ${total}`,
+    },
+
+    challenge: {
+      againstBody: "和朋友那場一樣的歌、一樣的順序。",
+    },
+
+    daily: {
+      playlistName: (n) => `今日挑戰 #${n}`,
+      title: (n) => `今日挑戰 #${n}`,
+      scoreLine: (score, size) => `${score}/${size} 在對的位置`,
+      body: "今天每個人都是同樣的五首歌。把你的格子傳出去，不會爆雷，只有方塊。",
+      share: "分享我的格子",
+      copied: "已複製 ✓",
+      tomorrow: "明天有新的五首。",
+      gridAria: (score, size) => `${size} 張中有 ${score} 張在對的位置`,
     },
   },
 };

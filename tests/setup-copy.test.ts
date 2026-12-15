@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { SETUP_COPY, SETUP_LOCALES, COUNTED_SETUP_LOCALES, isCountedSetupLocale } from "@/lib/setup-copy";
+import { SETUP_COPY, SETUP_LOCALES, COUNTED_SETUP_LOCALES, forcedLocale, isCountedSetupLocale } from "@/lib/setup-copy";
 import { rootLocaleFor } from "@/lib/accept-language";
 import { ORDER_BLURB, orderSummary } from "@/lib/order-game";
 import { STARTER_PLAYLISTS, THEME_CAPTION, fieldChipRow, starterCaption } from "@/lib/starter-playlists";
@@ -48,9 +48,15 @@ function rendered(value: unknown): string[] {
 }
 
 describe("the setup copy table", () => {
-  it("ships English and Portuguese, the same shape in each", () => {
-    expect([...SETUP_LOCALES]).toEqual(["en", "pt"]);
+  it("ships English, Portuguese and Chinese, the same shape in each", () => {
+    expect([...SETUP_LOCALES]).toEqual(["en", "pt", "zh"]);
     expect(leaves(SETUP_COPY.pt).sort()).toEqual(leaves(SETUP_COPY.en).sort());
+    expect(leaves(SETUP_COPY.zh).sort()).toEqual(leaves(SETUP_COPY.en).sort());
+    // Chinese is written in Chinese: every rendered line carries a Han
+    // character, bar the two starter names that are ours in every language
+    // and the clip pill's bare duration.
+    const han = rendered(SETUP_COPY.zh).filter((text) => !/[\u4e00-\u9fff]/.test(text));
+    expect(han.sort()).toEqual(["Party Hits 2010–2026", "Reggaetón Viejo"]);
     for (const locale of SETUP_LOCALES) {
       for (const text of rendered(SETUP_COPY[locale])) {
         expect(text.trim(), `${locale}: empty string`).not.toBe("");
@@ -213,10 +219,13 @@ describe("the setup copy table", () => {
     }
   });
 
-  it("forces Portuguese errors and the Portuguese notice on the pt page only", () => {
+  it("forces a translated page's own language on its errors and notice, and nothing on the English page", () => {
     const page = read("app/setup-page.tsx");
-    expect(page).toMatch(/const locale: ErrorLocale = pageLocale === "pt" \? "pt" : deviceLocale;/);
-    expect(page).toMatch(/<ServiceNotice locale=\{pageLocale === "pt" \? "pt" : undefined\} \/>/);
+    expect(page).toMatch(/const locale: ErrorLocale = forcedLocale\(pageLocale\) \?\? deviceLocale;/);
+    expect(page).toMatch(/<ServiceNotice locale=\{forcedLocale\(pageLocale\)\} \/>/);
+    expect(forcedLocale("en")).toBeUndefined();
+    expect(forcedLocale("pt")).toBe("pt");
+    expect(forcedLocale("zh")).toBe("zh");
     expect(page).toMatch(/<main\s+lang=\{setupLang\(pageLocale\)\}/);
     // The two components the page hands its language to.
     expect(page).toMatch(/<RoomPanel\s+locale=\{pageLocale\}/);
@@ -225,12 +234,13 @@ describe("the setup copy table", () => {
 });
 
 describe("the game_started pulse's language", () => {
-  it("counts pt only, from a closed set, and only the pt page sends it", () => {
-    expect([...COUNTED_SETUP_LOCALES]).toEqual(["pt"]);
+  it("counts the translated pages only, from a closed set, and only they send it", () => {
+    expect([...COUNTED_SETUP_LOCALES]).toEqual(["pt", "zh"]);
     expect(isCountedSetupLocale("pt")).toBe(true);
-    for (const bad of ["en", "zh", "pt-BR", "", null, 1]) expect(isCountedSetupLocale(bad)).toBe(false);
+    expect(isCountedSetupLocale("zh")).toBe(true);
+    for (const bad of ["en", "zh-TW", "pt-BR", "", null, 1]) expect(isCountedSetupLocale(bad)).toBe(false);
     const page = read("app/setup-page.tsx");
-    expect(page).toMatch(/\.\.\.\(pageLocale === "pt" \? \{ locale: pageLocale \} : \{\}\),/);
+    expect(page).toMatch(/\.\.\.\(forcedLocale\(pageLocale\) \? \{ locale: forcedLocale\(pageLocale\) \} : \{\}\),/);
     expect(read("lib/loop-client.ts")).toMatch(/\.\.\.\(locale \? \{ locale \} : \{\}\),/);
   });
 });
@@ -293,8 +303,25 @@ describe("middleware.ts", () => {
     expect(res.headers.get("vary")).toBe("Accept-Language");
   });
 
+  it("rewrites a Chinese reader to /zh/play — the form, not the /zh landing page — the same way", () => {
+    for (const header of ["zh-TW,zh;q=0.9,en;q=0.8", "zh-CN", "zh"]) {
+      const res = middleware(request(header, "/?challenge=abc"));
+      const target = new URL(res.headers.get("x-middleware-rewrite")!);
+      expect(target.pathname, header).toBe("/zh/play");
+      expect(target.searchParams.get("challenge"), header).toBe("abc");
+      expect(res.headers.get("location"), header).toBeNull();
+      expect(res.headers.get("vary"), header).toBe("Accept-Language");
+    }
+    expect(rootLocaleFor("zh-TW,zh;q=0.9")).toBe("zh");
+    expect(rootLocaleFor("en,zh;q=0.9")).toBe("en");
+    const page = read("app/zh/play/page.tsx");
+    expect(page).toMatch(/<SetupPage locale="zh" \/>/);
+    expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
+    expect(page).toMatch(/alternates: \{ canonical: "\/" \}/);
+  });
+
   it("passes everyone else straight through to today's `/`, with the same Vary", () => {
-    for (const header of [undefined, "en-US,en;q=0.9", "en-US,en;q=0.9,pt;q=0.8", "zh-TW"]) {
+    for (const header of [undefined, "en-US,en;q=0.9", "en-US,en;q=0.9,pt;q=0.8", "en-US,en;q=0.9,zh-TW;q=0.8", "ja"]) {
       const res = middleware(request(header));
       expect(res.headers.get("x-middleware-rewrite"), String(header)).toBeNull();
       expect(res.headers.get("x-middleware-next"), String(header)).toBe("1");

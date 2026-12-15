@@ -754,7 +754,7 @@ export const ERROR_MESSAGES: Record<AppErrorCode, Record<ErrorLocale, string>> =
   // no link and offers the order game they can still play.
   daily_unavailable: {
     en: "Today's challenge couldn't be dealt — that's on us, not you. Pick \"Just me\" above to play the order game in the meantime.",
-    zh: "今日挑戰今天發不出牌，是我們這邊的問題，不是你的。可以先在上面選「Just me」玩排順序。",
+    zh: "今日挑戰今天發不出牌，是我們這邊的問題，不是你的。可以先在上面選「只有我」（Just me）玩排順序。",
     pt: "Não deu para montar o desafio de hoje — o problema é nosso, não seu. Enquanto isso, escolha \"Só eu\" lá em cima para jogar o Ponha em ordem.",
   },
   order_dates_pending: {

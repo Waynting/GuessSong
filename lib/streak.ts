@@ -263,8 +263,9 @@ function shortName(name: string): string {
  * The line under the scores. "🔥 3-day streak · Best on Decades: 9 — new best!"
  * Day one says what a streak is instead of claiming one.
  */
-export function streakLine(result: StreakResult, playlistName: string, locale: "en" | "pt" = "en"): string {
+export function streakLine(result: StreakResult, playlistName: string, locale: "en" | "pt" | "zh" = "en"): string {
   if (locale === "pt") return streakLinePt(result, playlistName);
+  if (locale === "zh") return streakLineZh(result, playlistName);
   const parts = [
     result.streak <= 1 ? "Day 1 — come back tomorrow to start a streak" : `🔥 ${result.streak}-day streak`,
   ];
@@ -282,6 +283,18 @@ export function streakLine(result: StreakResult, playlistName: string, locale: "
  * `streakLine` for a game started from the Portuguese setup page (the game
  * payload's `locale`, `lib/order-copy.ts`).
  */
+function streakLineZh(result: StreakResult, playlistName: string): string {
+  const parts = [result.streak <= 1 ? "第 1 天，明天再來就開始連續紀錄" : `🔥 連續 ${result.streak} 天`];
+  const name = shortName(playlistName);
+  if (result.best && name) {
+    const { outcome, best } = result.best;
+    const suffix =
+      outcome === "new" ? "，新紀錄！" : outcome === "tied" ? "，平了你的紀錄" : outcome === "first" ? "，下次來超過它" : "";
+    parts.push(`${name} 最高分：${best}${suffix}`);
+  }
+  return parts.join(" · ");
+}
+
 function streakLinePt(result: StreakResult, playlistName: string): string {
   const parts = [
     result.streak <= 1 ? "Dia 1 — volte amanhã para começar uma sequência" : `🔥 ${result.streak} dias seguidos`,

@@ -234,7 +234,7 @@ export default function OrderPage() {
    */
   const [pageLocale, setPageLocale] = useState<OrderLocale>("en");
   const copy = ORDER_COPY[pageLocale];
-  const locale = pageLocale === "pt" ? "pt" : deviceLocale;
+  const locale = pageLocale === "en" ? deviceLocale : pageLocale;
   /** Null until an effect has asked — see gameScreenFor in lib/game-over.ts. */
   const [screen, setScreen] = useState<GameScreen | null>(null);
   const [mixCopied, setMixCopied] = useState(false);

@@ -88,7 +88,7 @@ import {
   siteLocale,
   type ErrorLocale,
 } from "@/lib/error-messages";
-import { SETUP_COPY, setupLang, type SetupLocale } from "@/lib/setup-copy";
+import { SETUP_COPY, forcedLocale, setupLang, type SetupLocale } from "@/lib/setup-copy";
 import {
   artistLinkNotice,
   editorialWarning,
@@ -374,7 +374,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
   // Errors follow the device's language (lib/use-error-locale.ts), except on
   // the Portuguese page: whoever is reading it is reading Portuguese.
   const deviceLocale = useErrorLocale();
-  const locale: ErrorLocale = pageLocale === "pt" ? "pt" : deviceLocale;
+  const locale: ErrorLocale = forcedLocale(pageLocale) ?? deviceLocale;
   const firstInputRef = useRef<HTMLInputElement>(null);
   // The daily challenge (lib/daily.ts). Everything about it is read after
   // mount — the UTC day comes from this device's clock and the result from
@@ -880,7 +880,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
       ...(challengeGame ? { challenge: true as const } : {}),
       // Only from the Portuguese page (`host_locale:pt`): how many games the
       // translation hosts. English sends nothing — it is every other game.
-      ...(pageLocale === "pt" ? { locale: pageLocale } : {}),
+      ...(forcedLocale(pageLocale) ? { locale: forcedLocale(pageLocale) } : {}),
     });
     const recovery = noteStart(recoveryRef.current, setupSource);
     if (recovery.state !== recoveryRef.current) setRecovery(recovery.state);
@@ -2407,8 +2407,8 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
 
           {/* Forced on the pt page, where the reader is Portuguese; elsewhere
               it follows the device, as it always has. */}
-          <ServiceNotice locale={pageLocale === "pt" ? "pt" : undefined} />
-          <SiteFooter locale={pageLocale === "pt" ? "pt" : undefined} />
+          <ServiceNotice locale={forcedLocale(pageLocale)} />
+          <SiteFooter locale={forcedLocale(pageLocale)} />
 
         </div>
       </main>

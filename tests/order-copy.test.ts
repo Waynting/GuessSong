@@ -51,9 +51,14 @@ function render(value: unknown): string {
 }
 
 describe("the order copy table", () => {
-  it("ships English and Portuguese, the same shape in each, nothing empty", () => {
-    expect([...ORDER_LOCALES]).toEqual(["en", "pt"]);
+  it("ships English, Portuguese and Chinese, the same shape in each, nothing empty", () => {
+    expect([...ORDER_LOCALES]).toEqual(["en", "pt", "zh"]);
     expect(leaves(ORDER_COPY.pt).sort()).toEqual(leaves(ORDER_COPY.en).sort());
+    expect(leaves(ORDER_COPY.zh).sort()).toEqual(leaves(ORDER_COPY.en).sort());
+    // No Chinese entry renders the English one: Chinese shares no word with it.
+    for (const path of leaves(ORDER_COPY.en)) {
+      expect(render(at(ORDER_COPY.zh, path)), `zh.${path}`).not.toBe(render(at(ORDER_COPY.en, path)));
+    }
     for (const locale of ORDER_LOCALES) {
       for (const path of leaves(ORDER_COPY[locale])) {
         expect(render(at(ORDER_COPY[locale], path)).trim(), `${locale}.${path}`).not.toBe("");
@@ -168,10 +173,10 @@ describe("the payload carries the setup page's language", () => {
 describe("the order page reads the table", () => {
   const page = read("app/order/page.tsx");
 
-  it("takes its language from the payload, and forces Portuguese errors for a pt game", () => {
+  it("takes its language from the payload, and forces that language's errors for a translated game", () => {
     expect(page).toMatch(/setPageLocale\(orderLocaleOf\(data\.locale\)\);/);
     expect(page).toMatch(/const copy = ORDER_COPY\[pageLocale\];/);
-    expect(page).toMatch(/const locale = pageLocale === "pt" \? "pt" : deviceLocale;/);
+    expect(page).toMatch(/const locale = pageLocale === "en" \? deviceLocale : pageLocale;/);
     expect(page).toMatch(/buzzerErrorMessage\(room\.error, locale, "host"\)/);
     expect(page).toMatch(/<div className="game-layout" lang=\{orderLang\(pageLocale\)\}>/);
   });

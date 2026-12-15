@@ -1,16 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { rootLocaleFor } from "@/lib/accept-language";
+import { rootLocaleFor, type RootLocale } from "@/lib/accept-language";
 
 /**
- * `/` in Portuguese, without a redirect and without an English flash.
+ * `/` in Portuguese or Chinese, without a redirect and without an English flash.
  *
  * Brazil became the largest market in the traffic wave from 2026-11-11, and
  * the setup page was English only. `/` is prerendered and must stay that way,
  * so the language cannot be decided in the page; it is decided here, before
  * the static file is chosen. A reader whose top Accept-Language is Portuguese
  * is served `/pt` — a second prerendered copy of the same form — under the
- * address `/`. Everyone else, Googlebot included, passes straight through to
- * today's `/`.
+ * address `/`. Since 2026-12-15 a reader whose top preference is Chinese is
+ * served `/zh/play` the same way (not `/zh`, which is the landing page).
+ * Everyone else, Googlebot included, passes straight through to today's `/`.
  *
  * Three rules hold it together:
  *
@@ -33,12 +34,16 @@ import { rootLocaleFor } from "@/lib/accept-language";
  * `next.config.js`'s redirects for `/?mode=quiz` and `/?ref=quiz_result` run
  * before this, so those still land on `/quiz`.
  */
+/** The prerendered setup page each language is served under the address `/`. */
+const ROOT_PAGE: Record<RootLocale, string | null> = {
+  en: null,
+  pt: "/pt",
+  zh: "/zh/play",
+};
+
 export function middleware(request: NextRequest) {
-  const locale = rootLocaleFor(request.headers.get("accept-language"));
-  const response =
-    locale === "pt"
-      ? NextResponse.rewrite(withPath(request, "/pt"))
-      : NextResponse.next();
+  const page = ROOT_PAGE[rootLocaleFor(request.headers.get("accept-language"))];
+  const response = page ? NextResponse.rewrite(withPath(request, page)) : NextResponse.next();
   response.headers.set("Vary", "Accept-Language");
   return response;
 }

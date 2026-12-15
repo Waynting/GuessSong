@@ -339,8 +339,11 @@ export function orderSummary(songCount: number | "all"): string {
  * for none. `locale` is the game payload's (`lib/order-copy.ts`): a game
  * started from the Portuguese setup page reads it in Portuguese.
  */
-export function orderLeftoverLine(leftover: number, locale: "en" | "pt" = "en"): string | null {
+export function orderLeftoverLine(leftover: number, locale: "en" | "pt" | "zh" = "en"): string | null {
   if (!Number.isInteger(leftover) || leftover <= 0) return null;
+  if (locale === "zh") {
+    return `有 ${leftover} 首歌沒有發到：沒有發行年份，或是年份和其他卡片太接近`;
+  }
   if (locale === "pt") {
     return leftover === 1
       ? "1 música ficou de fora — sem ano de lançamento, ou com o ano perto demais do das outras cartas"
