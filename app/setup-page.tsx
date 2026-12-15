@@ -2408,7 +2408,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
           {/* Forced on the pt page, where the reader is Portuguese; elsewhere
               it follows the device, as it always has. */}
           <ServiceNotice locale={pageLocale === "pt" ? "pt" : undefined} />
-          <SiteFooter />
+          <SiteFooter locale={pageLocale === "pt" ? "pt" : undefined} />
 
         </div>
       </main>

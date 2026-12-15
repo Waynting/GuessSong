@@ -4,9 +4,8 @@
  * English and Chinese from the start; Brazilian Portuguese since 2026-11-17,
  * when Brazil became the largest market in the traffic wave and a Brazilian
  * first-timer read the site-wide quota notice as a personal limit. `pt`
- * covers this table (so every error, on every page) and the setup page's own
- * copy (`lib/setup-copy.ts`), and nothing else: pages that are not translated
- * read their copy through `siteLocale`, which folds `pt` into `en`.
+ * covers this table (so every error, on every page), the setup page's own
+ * copy (`lib/setup-copy.ts`) and, since 2026-12-15, every `SiteLocale` table.
  *
  * ## Why the server sends a code and not a sentence
  *
@@ -47,18 +46,24 @@ export const ERROR_LOCALES = ["en", "zh", "pt"] as const;
 export type ErrorLocale = (typeof ERROR_LOCALES)[number];
 
 /**
- * The languages the rest of the site's copy ships in — the quiz, `/zh`, the
- * game pages — which `pt` is deliberately not one of. Kept apart from
- * `ErrorLocale` so a `Record<SiteLocale, …>` copy table does not have to grow
- * a Portuguese half to compile, and so a key tail like `quiz_locale:<l>`
- * stays the closed set it always was.
+ * The languages a copy table outside the error table ships in — the quiz
+ * (`lib/quiz-copy.ts`, `lib/quiz-about.ts`), the footer, the join pages.
+ * It was `en`/`zh` until 2026-12-15, with `pt` folded into `en`, so a
+ * Brazilian host went from a Portuguese setup page to an English quiz. It is
+ * now the same three as `ErrorLocale`, and stays its own name because it is
+ * also the closed set behind a stored quiz's `locale` and the
+ * `quiz_locale:<l>` key tail: widening it is a decision about both.
  */
-export const SITE_LOCALES = ["en", "zh"] as const;
+export const SITE_LOCALES = ["en", "zh", "pt"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
 
-/** The copy language for an untranslated page: a Portuguese reader gets English. */
-export function siteLocale(locale: ErrorLocale): SiteLocale {
-  return locale === "zh" ? "zh" : "en";
+/**
+ * The copy language for a reader: one of `SITE_LOCALES`, English for anything
+ * else. A guard rather than a cast, so a locale added to `ErrorLocale` alone
+ * reads English here instead of indexing a table that has no such half.
+ */
+export function siteLocale(locale: ErrorLocale | string | undefined | null): SiteLocale {
+  return (SITE_LOCALES as readonly string[]).includes(locale ?? "") ? (locale as SiteLocale) : "en";
 }
 
 export type AppErrorCode =

@@ -48,7 +48,7 @@ export function QuizAboutAndFooter() {
   const about = QUIZ_ABOUT[siteLocale(locale)];
 
   return (
-    <div lang={locale === "zh" ? "zh-Hant-TW" : undefined}>
+    <div lang={locale === "zh" ? "zh-Hant-TW" : locale === "pt" ? "pt-BR" : undefined}>
       <section aria-labelledby="quiz-how" style={{ marginTop: "56px", color: "#bbb" }}>
         <h2 id="quiz-how" style={sectionHeading}>
           {about.howTitle}

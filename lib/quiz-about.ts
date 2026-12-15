@@ -1,6 +1,6 @@
 /**
- * The words under the form on `/quiz`: how it works and the FAQ, in both
- * languages the site ships.
+ * The words under the form on `/quiz`: how it works and the FAQ, in every
+ * language the quiz ships in.
  *
  * In `lib/` rather than beside the page for the reason `lib/song-count.ts`
  * gives — the suite reaches `lib/` — and as one `Record<SiteLocale, …>` so a
@@ -127,5 +127,53 @@ export const QUIZ_ABOUT: Record<SiteLocale, QuizAboutCopy> = {
       after: "裡有挑一份好玩歌單的方法。",
     },
     partyHref: "/zh",
+  },
+  pt: {
+    howTitle: "Como funciona o quiz de gosto",
+    steps: [
+      {
+        title: "Cole uma playlist pública do Spotify",
+        text: "Vale qualquer playlist que você criou ou segue, desde que seja pública. Coloque seu nome para o quiz dizer de quem é o gosto e escolha de 10 a 50 perguntas.",
+      },
+      {
+        title: "Mande o link no grupo",
+        text: "Você recebe um link curto e um QR code. Os amigos abrem no celular, sem app e sem cadastro, e o cartão de prévia na conversa já mostra seu nome.",
+      },
+      {
+        title: "Os amigos escolhem a música que é sua de verdade",
+        text: "Cada pergunta mostra duas músicas e só uma está na sua playlist. Cada resposta mostra na hora se acertou, e no final vêm a pontuação e um veredito.",
+      },
+      {
+        title: "Veja os resultados chegando",
+        text: "Um ranking classifica todo mundo que respondeu. No aparelho que criou o quiz você também vê quais músicas todos conheciam e quais ninguém reconheceu.",
+      },
+    ],
+    faqTitle: "Perguntas sobre o quiz",
+    faqs: [
+      {
+        q: "O quiz de playlist do Spotify é gratuito?",
+        a: "Sim. Não tem conta, login nem app para instalar, nem para você nem para os amigos que respondem.",
+      },
+      {
+        q: "De onde vêm as respostas erradas?",
+        a: "Nunca da sua playlist. São músicas reais escolhidas para parecerem plausíveis ao lado das suas, dos mesmos artistas ou no mesmo idioma quando dá.",
+      },
+      {
+        q: "Quanto tempo dura o link do quiz?",
+        a: "Uma semana. Até cinquenta amigos podem responder e entrar no ranking nesse tempo.",
+      },
+      {
+        q: "Como vejo quem respondeu meu quiz?",
+        a: "Abra Meus quizzes no celular ou computador em que você o criou. Não existe conta, então é esse navegador que prova que o quiz é seu.",
+      },
+    ],
+    closing: {
+      before: "Prefere jogar em voz alta, todo mundo na mesma sala? O ",
+      party: "jogo de festa de adivinhar a música",
+      middle: " toca trechos do mesmo tipo de playlist, e os ",
+      guides: "guias",
+      after: " (em inglês) ajudam a escolher uma playlist que rende.",
+    },
+    partyHref: "/",
   },
 };

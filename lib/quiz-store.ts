@@ -50,7 +50,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { getKvStore } from "@/lib/kv";
 import { timingSafeEqualStrings } from "@/lib/timing-safe";
 import { getPreview } from "@/lib/preview-cache";
-import { errorMessage, type AppErrorCode, type SiteLocale } from "@/lib/error-messages";
+import { errorMessage, siteLocale, type AppErrorCode, type SiteLocale } from "@/lib/error-messages";
 import {
   buildQuiz,
   clampHintsUsed,
@@ -463,7 +463,7 @@ export async function peekQuiz(code: string): Promise<QuizPeek | null> {
       ownerName: quiz.meta.ownerName ?? null,
       playlistName: quiz.meta.playlistName,
       questionCount: quiz.questions.length,
-      locale: quiz.meta.locale === "zh" ? "zh" : "en",
+      locale: siteLocale(quiz.meta.locale),
       kind: quizKindOf(quiz.meta),
     };
   } catch {
