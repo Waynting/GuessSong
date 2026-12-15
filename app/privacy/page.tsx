@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
-import { socialMetadata } from "@/lib/page-metadata";
+import { contentMetadata } from "@/lib/content-locale";
 import Link from "next/link";
 import { ArticleShell } from "@/components/article-shell";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { POLICY_LAST_UPDATED } from "@/lib/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = contentMetadata({
+  path: "/privacy",
+  locale: "en",
   title: "Privacy Policy",
   description:
     "What GuessSong stores, what it does not, and which third parties are involved. GuessSong has no accounts and no login: game state lives in your own browser.",
-  alternates: {
-    canonical: "/privacy",
-    languages: { en: "/privacy", "zh-TW": "/zh/privacy", "x-default": "/privacy" },
-  },
-  ...socialMetadata({
-    path: "/privacy",
-    title: "Privacy Policy — GuessSong",
-    description:
-      "What GuessSong stores, what it does not, and which third parties are involved. GuessSong has no accounts and no login: game state lives in your own browser.",
-  }),
-};
+  cardTitle: "Privacy Policy — GuessSong",
+});
 
 export default function PrivacyPage() {
   return (

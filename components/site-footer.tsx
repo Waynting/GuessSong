@@ -48,31 +48,32 @@ const LINKS: Record<FooterLocale, FooterLink[]> = {
   // from `zh: [` to the end of the table.
   pt: [
     { href: "/", label: "Jogar" },
-    { href: "/about", label: "Como jogar" },
+    { href: "/pt/about", label: "Como jogar" },
     { href: "/quiz", label: "Quiz de Gosto" },
-    { href: "/guides", label: "Guias" },
-    { href: "/privacy", label: "Privacidade" },
-    { href: "/terms", label: "Termos" },
-    { href: "/contact", label: "Contato" },
+    { href: "/pt/guides", label: "Guias" },
+    { href: "/pt/privacy", label: "Privacidade" },
+    { href: "/pt/terms", label: "Termos" },
+    { href: "/pt/contact", label: "Contato" },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ],
   es: [
     { href: "/", label: "Jugar" },
-    { href: "/about", label: "Cómo se juega" },
+    { href: "/es/about", label: "Cómo se juega" },
     { href: "/quiz", label: "Quiz de Gusto" },
-    { href: "/guides", label: "Guías" },
-    { href: "/privacy", label: "Privacidad" },
-    { href: "/terms", label: "Términos" },
-    { href: "/contact", label: "Contacto" },
+    { href: "/es/guides", label: "Guías" },
+    { href: "/es/privacy", label: "Privacidad" },
+    { href: "/es/terms", label: "Términos" },
+    { href: "/es/contact", label: "Contacto" },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ],
   zh: [
     { href: "/zh", label: "開始遊戲" },
+    { href: "/zh/about", label: "怎麼玩" },
     { href: "/quiz", label: "品味鑒定" },
-    { href: "/guides", label: "遊戲指南" },
+    { href: "/zh/guides", label: "遊戲指南" },
     { href: "/zh/privacy", label: "隱私權政策" },
     { href: "/zh/terms", label: "服務條款" },
-    { href: "/contact", label: "聯絡我們" },
+    { href: "/zh/contact", label: "聯絡我們" },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ],
 };
@@ -194,7 +195,7 @@ export function SiteFooter({ locale = "en" }: { locale?: FooterLocale }) {
           {copy.report}
         </a>
         <span aria-hidden className="site-footer-sep">·</span>
-        <ChangelogModal locale={locale === "zh" ? "zh" : "en"} />
+        <ChangelogModal locale={locale} />
       </div>
 
       <p className="site-footer-tagline">

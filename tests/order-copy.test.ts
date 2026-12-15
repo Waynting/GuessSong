@@ -221,9 +221,14 @@ describe("the order page reads the table", () => {
     expect(strings).toEqual(["Outfit, sans-serif"]);
   });
 
-  it("keeps the saved result image English, as stated in lib/order-copy.ts", () => {
-    expect(page).toMatch(/title: "Final Scores",/);
-    expect(read("lib/order-copy.ts")).toMatch(/result image[\s\S]*stays English/);
+  it("draws the saved result image in the game's language (2026-12-15)", () => {
+    expect(page).toMatch(/title: copy\.finalScores,/);
+    expect(page).toMatch(/subtitle: copy\.resultSubtitle\(playlistName\),/);
+    expect(page).toMatch(/ctx\.fillText\(copy\.pts,/);
+    expect(ORDER_COPY.en.resultSubtitle("Mix")).toBe("Order by year · Mix");
+    for (const locale of ORDER_LOCALES) {
+      if (locale !== "en") expect(ORDER_COPY[locale].resultSubtitle("Mix"), locale).not.toBe("Order by year · Mix");
+    }
   });
 });
 

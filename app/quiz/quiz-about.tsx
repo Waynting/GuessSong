@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { QUIZ_ABOUT } from "@/lib/quiz-about";
 import { siteLocale } from "@/lib/error-messages";
+import { localePath } from "@/lib/content-locale";
 import { useErrorLocale } from "@/lib/use-error-locale";
 
 /**
@@ -83,7 +84,7 @@ export function QuizAboutAndFooter() {
             {about.closing.party}
           </Link>
           {about.closing.middle}
-          <Link href="/guides" style={inlineLink}>
+          <Link href={localePath("/guides", locale)} style={inlineLink}>
             {about.closing.guides}
           </Link>
           {about.closing.after}

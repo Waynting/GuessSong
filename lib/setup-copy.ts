@@ -549,9 +549,9 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     whatIsTitle: "O que é o GuessSong?",
     whatIsBody:
       "Um jogo gratuito de adivinhar músicas para festas. Cole qualquer playlist pública do Spotify, toque trechos curtos e dispute quem diz o nome da música primeiro. Sem login.",
-    howToPlay: "Como jogar (em inglês) →",
+    howToPlay: "Como jogar →",
     faqTitle: "Perguntas frequentes",
-    guidesTitle: "Guias (em inglês)",
+    guidesTitle: "Guias",
     allGuides: "Todos os guias →",
 
     recall: { line: "Preenchido com o seu último jogo aqui.", startFresh: "Começar do zero" },
@@ -751,9 +751,9 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     whatIsTitle: "GuessSong 是什麼？",
     whatIsBody:
       "免費的派對猜歌遊戲。貼上任何公開的 Spotify 歌單，播放短片段，比誰先喊出歌名。不用登入。",
-    howToPlay: "怎麼玩（英文）→",
+    howToPlay: "怎麼玩 →",
     faqTitle: "常見問題",
-    guidesTitle: "遊戲指南（英文）",
+    guidesTitle: "遊戲指南",
     allGuides: "所有指南 →",
 
     recall: { line: "已帶入你上次在這裡玩的設定。", startFresh: "重新開始" },
@@ -952,9 +952,9 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     whatIsTitle: "¿Qué es GuessSong?",
     whatIsBody:
       "Un juego gratis de adivinar canciones para fiestas. Pega cualquier playlist pública de Spotify, pon fragmentos cortos y compitan por decir el título primero. Sin iniciar sesión.",
-    howToPlay: "Cómo se juega (en inglés) →",
+    howToPlay: "Cómo se juega →",
     faqTitle: "Preguntas frecuentes",
-    guidesTitle: "Guías (en inglés)",
+    guidesTitle: "Guías",
     allGuides: "Todas las guías →",
 
     recall: { line: "Completado con tu último juego aquí.", startFresh: "Empezar de cero" },

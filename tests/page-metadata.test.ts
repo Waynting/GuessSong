@@ -9,6 +9,7 @@
  * shows either — only a link pasted into a chat does.
  */
 
+import { CONTENT_LOCALES, contentMetadata, localePath } from "@/lib/content-locale";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,12 +22,12 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const VIA_HELPER = [
   "app/about/page.tsx",
   "app/guides/page.tsx",
-  "app/zh/page.tsx",
   "app/privacy/page.tsx",
   "app/terms/page.tsx",
   "app/contact/page.tsx",
-  "app/zh/privacy/page.tsx",
-  "app/zh/terms/page.tsx",
+  ...["zh", "pt", "es"].flatMap((l) =>
+    ["about", "guides", "privacy", "terms", "contact"].map((p) => `app/${l}/${p}/page.tsx`)
+  ),
 ];
 
 describe("social cards", () => {
@@ -38,18 +39,26 @@ describe("social cards", () => {
     expect(card.twitter?.images).toEqual([SITE_CARD_IMAGE]);
   });
 
-  it("is what every content page's metadata goes through, with its own path", () => {
+  it("is what every content page's metadata goes through, with its own path and language", () => {
+    // Through `contentMetadata`, which calls `socialMetadata` with the page's
+    // own address; `/zh` is the one page that still calls it directly.
+    for (const locale of CONTENT_LOCALES) {
+      const meta = contentMetadata({ path: "/about", locale, title: "T", description: "D" });
+      expect(meta.openGraph).toMatchObject({ url: localePath("/about", locale), title: "T" });
+      expect(meta.openGraph?.images).toEqual([SITE_CARD_IMAGE]);
+    }
+    expect(contentMetadata({ path: "/about", locale: "zh", title: "T", description: "D" }).openGraph).toMatchObject({
+      locale: "zh_TW",
+    });
+    expect(contentMetadata({ path: "/about", locale: "pt", title: "T", description: "D" }).openGraph).toMatchObject({
+      locale: "pt_BR",
+    });
+    expect(read("app/zh/page.tsx")).toMatch(/socialMetadata\(\{\s*path:\s*"\/zh"/);
+    expect(read("app/zh/page.tsx")).toMatch(/locale:\s*"zh_TW"/);
     for (const page of VIA_HELPER) {
       const src = read(page);
-      const path = page === "app/zh/page.tsx" ? "/zh" : page.replace(/^app/, "").replace(/\/page\.tsx$/, "");
-      expect(src, page).toMatch(new RegExp(`socialMetadata\\(\\{\\s*path:\\s*"${path}"`));
+      expect(src, page).toMatch(/contentMetadata\(|aboutMetadata\(|guidesIndexMetadata\(/);
       expect(src, `${page} sets openGraph by hand beside the helper`).not.toMatch(/\bopenGraph:\s*\{/);
-    }
-  });
-
-  it("puts the Chinese pages' cards in Chinese", () => {
-    for (const page of ["app/zh/page.tsx", "app/zh/privacy/page.tsx", "app/zh/terms/page.tsx"]) {
-      expect(read(page), page).toMatch(/locale:\s*"zh_TW"/);
     }
   });
 

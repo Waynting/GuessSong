@@ -152,7 +152,8 @@ import type { OpenRoom } from "@/lib/room-client";
 import { RoomPanel } from "@/components/room-panel";
 import { QUIZ_SETUP_HREF, quizArrivalHref, requestedSetupMode } from "@/lib/setup-arrival";
 import { SiteFooter } from "@/components/site-footer";
-import { getGuide } from "@/lib/guides";
+import { getGuide, guidePath } from "@/lib/guides";
+import { localePath } from "@/lib/content-locale";
 import { InstallBanner } from "@/components/install-banner";
 import {
   CheckIcon,
@@ -280,7 +281,18 @@ const WHO_ROWS: { who: WhoPlaying; icon: React.ReactNode }[] = [
  * Portuguese. Both are prerendered; the language is a prop, never a read of
  * `navigator` during render, so neither hydrates against a different string.
  */
-export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
+export function SetupPage({
+  locale: pageLocale,
+  guideTitles,
+}: {
+  locale: SetupLocale;
+  /**
+   * The teased guides' titles in this page's language, by slug, from the
+   * route (a server component — `lib/guides-i18n.ts` must not reach this
+   * bundle). English, read from `lib/guides.ts`, when the route sends none.
+   */
+  guideTitles?: Record<string, string>;
+}) {
   const copy = SETUP_COPY[pageLocale];
   const router = useRouter();
   const [setupMode, setSetupMode] = useState<SetupMode>("single");
@@ -2370,7 +2382,7 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
             <h2 className="seo-h2">{copy.whatIsTitle}</h2>
             <p className="seo-p">
               {copy.whatIsBody}{" "}
-              <a href="/about" className="text-link">{copy.howToPlay}</a>
+              <a href={localePath("/about", pageLocale)} className="text-link">{copy.howToPlay}</a>
             </p>
           </section>
 
@@ -2396,11 +2408,11 @@ export function SetupPage({ locale: pageLocale }: { locale: SetupLocale }) {
             <ul className="guide-titles">
               {HOME_GUIDES.map((guide) => (
                 <li key={guide.slug}>
-                  <a href={`/guides/${guide.slug}`} className="text-link">{guide.navTitle} →</a>
+                  <a href={guidePath(guide.slug, pageLocale)} className="text-link">{guideTitles?.[guide.slug] ?? guide.navTitle} →</a>
                 </li>
               ))}
               <li>
-                <a href="/guides" className="text-link">{copy.allGuides}</a>
+                <a href={localePath("/guides", pageLocale)} className="text-link">{copy.allGuides}</a>
               </li>
             </ul>
           </section>

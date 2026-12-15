@@ -43,7 +43,7 @@ import {
   type AppErrorCode,
   type ErrorLocale,
 } from "@/lib/error-messages";
-import { getGuide } from "@/lib/guides";
+import { getGuide, guidePath } from "@/lib/guides";
 
 /** The one guide every topic below points into. */
 export const PLAYLIST_GUIDE_SLUG = "spotify-playlist-not-working";
@@ -92,8 +92,8 @@ export const PLAYLIST_HELP_TOPICS: Record<PlaylistHelpTopic, PlaylistHelpCopy> =
     label: {
       en: "How to copy a Spotify playlist",
       zh: "怎麼複製官方歌單",
-      pt: "Como copiar uma playlist do Spotify (em inglês)",
-      es: "Cómo copiar una playlist de Spotify (en inglés)",
+      pt: "Como copiar uma playlist do Spotify",
+      es: "Cómo copiar una playlist de Spotify",
     },
   },
   private: {
@@ -119,8 +119,8 @@ export const PLAYLIST_HELP_TOPICS: Record<PlaylistHelpTopic, PlaylistHelpCopy> =
     label: {
       en: "How to make a playlist public",
       zh: "怎麼把歌單設成公開",
-      pt: "Como deixar uma playlist pública (em inglês)",
-      es: "Cómo hacer pública una playlist (en inglés)",
+      pt: "Como deixar uma playlist pública",
+      es: "Cómo hacer pública una playlist",
     },
   },
   wrong_link: {
@@ -137,8 +137,8 @@ export const PLAYLIST_HELP_TOPICS: Record<PlaylistHelpTopic, PlaylistHelpCopy> =
     label: {
       en: "What a playlist link looks like",
       zh: "歌單連結長什麼樣子",
-      pt: "Como é um link de playlist (em inglês)",
-      es: "Cómo es un enlace de playlist (en inglés)",
+      pt: "Como é um link de playlist",
+      es: "Cómo es un enlace de playlist",
     },
   },
   empty: {
@@ -152,8 +152,8 @@ export const PLAYLIST_HELP_TOPICS: Record<PlaylistHelpTopic, PlaylistHelpCopy> =
     label: {
       en: "Why a playlist can come back empty",
       zh: "為什麼歌單會是空的",
-      pt: "Por que uma playlist pode vir vazia (em inglês)",
-      es: "Por qué una playlist puede llegar vacía (en inglés)",
+      pt: "Por que uma playlist pode vir vazia",
+      es: "Por qué una playlist puede llegar vacía",
     },
   },
 };
@@ -207,14 +207,15 @@ export function isPermanentRefusal(code: unknown): boolean {
 }
 
 /** Where a topic's link goes, or null if the guide has been retired. */
-export function playlistHelpHref(topic: PlaylistHelpTopic): string | null {
+export function playlistHelpHref(topic: PlaylistHelpTopic, locale: ErrorLocale = "en"): string | null {
   // Through `getGuide`, the way the homepage's guide cards are: a retired
   // slug costs the link and keeps the step, instead of sending a host who is
   // already stuck to a 404.
   const guide = getGuide(PLAYLIST_GUIDE_SLUG);
   if (!guide) return null;
   const anchor = PLAYLIST_HELP_TOPICS[topic].anchor;
-  return `/guides/${guide.slug}${anchor ? `#${anchor}` : ""}`;
+  // The guide exists in every language since 2026-12-15, with the same anchors.
+  return `${guidePath(guide.slug, locale)}${anchor ? `#${anchor}` : ""}`;
 }
 
 export interface PlaylistHelp {
@@ -231,7 +232,7 @@ export function playlistHelp(code: unknown, locale: ErrorLocale): PlaylistHelp |
   return {
     step: copy.step[locale],
     label: copy.label[locale],
-    href: playlistHelpHref(topic),
+    href: playlistHelpHref(topic, locale),
   };
 }
 

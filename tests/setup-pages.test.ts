@@ -270,7 +270,7 @@ describe("/ after the quiz left it", () => {
   });
 
   it("links to the quiz's own page through the one constant, like every other entry point", () => {
-    for (const page of [HOME, "app/about/page.tsx", "app/zh/page.tsx", "app/q/[code]/quiz-client.tsx"]) {
+    for (const page of [HOME, "app/about/about-page.tsx", "app/zh/page.tsx", "app/q/[code]/quiz-client.tsx"]) {
       const source = code(read(page));
       expect(source, page).toMatch(/import \{[^}]*\bQUIZ_SETUP_HREF\b[^}]*\} from "@\/lib\/setup-arrival"/);
       expect(source, page).toMatch(/href=\{QUIZ_SETUP_HREF\}/);

@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
-import { socialMetadata } from "@/lib/page-metadata";
+import { contentMetadata } from "@/lib/content-locale";
 import Link from "next/link";
 import { ArticleShell } from "@/components/article-shell";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { POLICY_LAST_UPDATED_ZH } from "@/lib/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = contentMetadata({
+  path: "/privacy",
+  locale: "zh",
   title: "隱私權政策",
   description:
     "GuessSong 會存什麼、不存什麼，以及有哪些第三方服務參與。這個遊戲沒有帳號、不用登入，遊戲進度留在你自己的瀏覽器裡。",
-  alternates: {
-    canonical: "/zh/privacy",
-    languages: { en: "/privacy", "zh-TW": "/zh/privacy", "x-default": "/privacy" },
-  },
-  ...socialMetadata({
-    path: "/zh/privacy",
-    title: "隱私權政策 — GuessSong",
-    description:
-      "GuessSong 會存什麼、不存什麼，以及有哪些第三方服務參與。這個遊戲沒有帳號、不用登入，遊戲進度留在你自己的瀏覽器裡。",
-    locale: "zh_TW",
-  }),
-};
+  cardTitle: "隱私權政策 — GuessSong",
+});
 
 export default function ZhPrivacyPage() {
   return (
@@ -201,7 +193,7 @@ export default function ZhPrivacyPage() {
       <h2>聯絡方式</h2>
       <p>
         疑問、請求與申訴：<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>。
-        <Link href="/contact">聯絡頁面</Link>有更完整的聯絡說明。
+        <Link href="/zh/contact">聯絡頁面</Link>有更完整的聯絡說明。
       </p>
 
       <div className="article-cta">

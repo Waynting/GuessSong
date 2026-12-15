@@ -11,7 +11,7 @@
  * import keeps working.
  */
 
-export type ChangelogLocale = "en" | "zh";
+export type ChangelogLocale = "en" | "zh" | "pt" | "es";
 
 /** How a line reads on the page. Purely presentational grouping. */
 export type ChangeKind = "new" | "better" | "fixed";
@@ -46,6 +46,24 @@ export const CHANGELOG_UI: Record<
     kinds: { new: "新增", better: "改善", fixed: "修正" },
     footnotePrefix: "更早的版本和完整的技術紀錄都在原始碼的 ",
     footnoteSuffix: " 裡。",
+  },
+  pt: {
+    trigger: "Novidades",
+    title: "Novidades",
+    currentVersion: "Versão atual: v",
+    close: "Fechar novidades",
+    kinds: { new: "Novo", better: "Melhor", fixed: "Corrigido" },
+    footnotePrefix: "As versões mais antigas e o histórico técnico completo (em inglês) estão em ",
+    footnoteSuffix: " no repositório.",
+  },
+  es: {
+    trigger: "Novedades",
+    title: "Novedades",
+    currentVersion: "Versión actual: v",
+    close: "Cerrar novedades",
+    kinds: { new: "Nuevo", better: "Mejor", fixed: "Arreglado" },
+    footnotePrefix: "Las versiones anteriores y el historial técnico completo (en inglés) están en ",
+    footnoteSuffix: " en el repositorio.",
   },
 };
 

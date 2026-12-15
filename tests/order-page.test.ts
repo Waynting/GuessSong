@@ -247,7 +247,7 @@ describe("the order page's Game Over", () => {
 
   it("builds the mix list from the stored pool, and names the mode on the result card", () => {
     expect(member("copyMixList")).toMatch(/tracks: pool,/);
-    expect(member("downloadResultImage")).toMatch(/subtitle: `Order by year · \$\{playlistName\}`/);
+    expect(member("downloadResultImage")).toMatch(/subtitle: copy\.resultSubtitle\(playlistName\)/);
   });
 });
 

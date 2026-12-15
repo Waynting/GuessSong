@@ -80,6 +80,16 @@ export interface GameCopy {
 
   nextTrack: string;
   saveTaste: string;
+  /** The saved Taste Card image. Both saved images follow the game's language since 2026-12-15. */
+  taste: {
+    title: string;
+    shared: string;
+    awards: string;
+    obscure: string;
+    guessed: (name: string, percent: number) => string;
+    mainstream: string;
+    popularity: (name: string, value: number) => string;
+  };
 
   /** Under the Play button: songs with no clip anywhere, taken out of the queue. */
   skipped: (dropped: number) => string | null;
@@ -143,6 +153,15 @@ export const GAME_COPY: Record<OrderLocale, GameCopy> = {
     sourceAwarded: (name) => `+2 pts → ${name}`,
     nextTrack: "Next Track →",
     saveTaste: "Save Taste Card",
+    taste: {
+      title: "Taste Card",
+      shared: "SHARED BANGERS",
+      awards: "AWARDS",
+      obscure: "MOST OBSCURE TASTE",
+      guessed: (name, percent) => `${name} — ${percent}% guessed`,
+      mainstream: "MOST MAINSTREAM",
+      popularity: (name, value) => `${name} — ${value} popularity`,
+    },
     skipped: (dropped) => silentSkippedLine(dropped),
     roundSummary: (summary) => describeRounds(summary),
     host: {
@@ -207,6 +226,15 @@ export const GAME_COPY: Record<OrderLocale, GameCopy> = {
     sourceAwarded: (name) => `+2 pts → ${name}`,
     nextTrack: "Próxima música →",
     saveTaste: "Salvar cartão de gosto",
+    taste: {
+      title: "Cartão de gosto",
+      shared: "MÚSICAS EM COMUM",
+      awards: "PRÊMIOS",
+      obscure: "GOSTO MAIS OBSCURO",
+      guessed: (name, percent) => `${name} — ${percent}% adivinhadas`,
+      mainstream: "MAIS POPULAR",
+      popularity: (name, value) => `${name} — popularidade ${value}`,
+    },
     skipped: (dropped) =>
       !Number.isFinite(dropped) || dropped < 1
         ? null
@@ -278,6 +306,15 @@ export const GAME_COPY: Record<OrderLocale, GameCopy> = {
     sourceAwarded: (name) => `+2 分 → ${name}`,
     nextTrack: "下一首 →",
     saveTaste: "儲存品味卡",
+    taste: {
+      title: "品味卡",
+      shared: "共同愛歌",
+      awards: "獎項",
+      obscure: "最冷門品味",
+      guessed: (name, percent) => `${name} — 猜中率 ${percent}%`,
+      mainstream: "最主流品味",
+      popularity: (name, value) => `${name} — 熱門度 ${value}`,
+    },
     skipped: (dropped) =>
       !Number.isFinite(dropped) || dropped < 1 ? null : `有 ${dropped} 首歌到處都找不到片段，已經跳過`,
     roundSummary: (summary) =>
@@ -345,6 +382,15 @@ export const GAME_COPY: Record<OrderLocale, GameCopy> = {
     sourceAwarded: (name) => `+2 pts → ${name}`,
     nextTrack: "Siguiente canción →",
     saveTaste: "Guardar tarjeta de gusto",
+    taste: {
+      title: "Tarjeta de gusto",
+      shared: "CANCIONES EN COMÚN",
+      awards: "PREMIOS",
+      obscure: "GUSTO MÁS RARO",
+      guessed: (name, percent) => `${name} — adivinadas: ${percent}%`,
+      mainstream: "MÁS POPULAR",
+      popularity: (name, value) => `${name} — popularidad ${value}`,
+    },
     skipped: (dropped) =>
       !Number.isFinite(dropped) || dropped < 1
         ? null

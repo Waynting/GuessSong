@@ -31,25 +31,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `en` is byte-identical throughout. `tests/spanish.test.ts`,
     `tests/game-copy.test.ts`, `tests/join-copy.test.ts`.
 
+- **The content pages in all four languages, each at its own address.**
+  `/about`, `/contact`, `/privacy`, `/terms`, `/guides` and the fourteen guides
+  now exist under `/zh`, `/pt` and `/es` (42 translated articles, 9 policy and
+  contact pages, 3 about pages, 3 indexes).
+  - `lib/content-locale.ts` derives every path, hreflang tag and cluster;
+    every content page's metadata goes through `contentMetadata`, and
+    `app/sitemap.ts`'s `languageCluster` builds from the same function.
+  - `/about` and the guides index became components over copy tables
+    (`lib/about-copy.ts`, `lib/guides-copy.ts`); `en` is what the pages said.
+  - Guide titles per language in `lib/guides-{zh,pt,es}.ts`, joined in the
+    server-only `lib/guides-i18n.ts` so the setup page's bundle stays at 193 kB.
+  - The setup page, the playlist help links, the quiz explainer and the
+    footers point at the reader's language, and no longer say "(in English)".
+- **"What's new" in Portuguese and Spanish** — `lib/changelog-pt.ts`,
+  `lib/changelog-es.ts`, every release change for change.
+- **The saved result image and the Taste Card follow the game's language.**
+
 ### Known gaps
 
-- `/about`, `/contact` and the guides are English only; `/privacy` and
-  `/terms` are en/zh; the changelog overlay is en/zh. The saved result image
-  and taste card stay English.
-- The pt, zh and es copy was written without a native reviewer.
+- The pt and es text — and the zh guides — were machine-translated with no
+  native review. The policy pages in particular should be read before they
+  are relied on; the English ones remain the reference.
+- The contact pages in pt and es still say mail is read in English or Chinese.
+- `/zh` (the landing page) and the Chinese policy pages call the mode
+  混合歌單模式; the Chinese setup page and the new pages call it 每個人的歌單.
+- Video-call menu labels in the three translated video-call guides were
+  written from memory of those apps, not checked against them.
 - Not checked in production: that Vercel's edge keeps `Vary: Accept-Language`
-  for the two new twins (the existing note about `/pt` applies).
-
-### Fixed
-
-- **Every quiz page's tab title follows the reader's language.** `/quiz` and
-  `/q/<CODE>` kept the server's title — English on `/quiz`, the owner's
-  language on a quiz — over a page whose body had already switched. Both now
-  set `document.title` from `QUIZ_COPY`, as the board and `/q/mine` did, and
-  all four go through `quizDocTitle` (`lib/quiz-copy.ts`) instead of a
-  hand-built `| GuessSong`. `/quiz`'s metadata title is read from
-  `QUIZ_COPY.en.createDocTitle`, byte-identical to before, so the prerendered
-  page is unchanged. `tests/quiz-copy.test.ts`.
+  for the `/zh/play` and `/es` twins (the existing note about `/pt` applies).
 
 ## [1.28.0] - 2026-12-09
 

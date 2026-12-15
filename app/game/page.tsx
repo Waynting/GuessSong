@@ -1346,7 +1346,7 @@ export default function GamePage() {
     drawCardHeader(ctx, {
       width: W,
       kicker: "GUESS SONG",
-      title: "Final Scores",
+      title: shared.finalScores,
       subtitle: playlistName,
     });
 
@@ -1388,7 +1388,7 @@ export default function GamePage() {
       // pts label
       ctx.font = "11px sans-serif";
       ctx.fillStyle = "#444";
-      ctx.fillText("pts", W - 40, y + rowH / 2 + 10);
+      ctx.fillText(shared.pts, W - 40, y + rowH / 2 + 10);
     });
 
     const footerY = headerH + sortedPlayers.length * rowH + 20;
@@ -1430,7 +1430,7 @@ export default function GamePage() {
     drawCardHeader(ctx, {
       width: W,
       kicker: "GUESS SONG",
-      title: "Taste Card",
+      title: copy.taste.title,
       subtitle: playlistName,
     });
 
@@ -1440,7 +1440,7 @@ export default function GamePage() {
       ctx.fillStyle = "#1DB954";
       ctx.font = "bold 13px sans-serif";
       ctx.letterSpacing = "1px";
-      ctx.fillText("SHARED BANGERS", 40, y + 24);
+      ctx.fillText(copy.taste.shared, 40, y + 24);
       y += 40;
 
       sharedTracks.forEach((t) => {
@@ -1468,7 +1468,7 @@ export default function GamePage() {
       ctx.fillStyle = "#1DB954";
       ctx.font = "bold 13px sans-serif";
       ctx.letterSpacing = "1px";
-      ctx.fillText("AWARDS", 40, y + 24);
+      ctx.fillText(copy.taste.awards, 40, y + 24);
       y += 40;
     }
 
@@ -1476,11 +1476,11 @@ export default function GamePage() {
       ctx.font = "13px sans-serif";
       ctx.fillStyle = "#666666";
       ctx.letterSpacing = "0px";
-      ctx.fillText("MOST OBSCURE TASTE", 40, y + 16);
+      ctx.fillText(copy.taste.obscure, 40, y + 16);
       ctx.font = "700 24px sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        `${tasteCard.mostObscure.playerName} — ${Math.round(tasteCard.mostObscure.rate * 100)}% guessed`,
+        copy.taste.guessed(tasteCard.mostObscure.playerName, Math.round(tasteCard.mostObscure.rate * 100)),
         40,
         y + 46
       );
@@ -1490,11 +1490,11 @@ export default function GamePage() {
     if (tasteCard.mostMainstream) {
       ctx.font = "13px sans-serif";
       ctx.fillStyle = "#666666";
-      ctx.fillText("MOST MAINSTREAM", 40, y + 16);
+      ctx.fillText(copy.taste.mainstream, 40, y + 16);
       ctx.font = "700 24px sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        `${tasteCard.mostMainstream.playerName} — ${Math.round(tasteCard.mostMainstream.averagePopularity)} popularity`,
+        copy.taste.popularity(tasteCard.mostMainstream.playerName, Math.round(tasteCard.mostMainstream.averagePopularity)),
         40,
         y + 46
       );

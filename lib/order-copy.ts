@@ -28,11 +28,11 @@
  *     (`orderLeftoverLine`), the music age (`musicAgeCopy`), the streak
  *     (`streakLine`), the challenge card's lines (`lib/challenge.ts`) — take
  *     the locale as an argument there and are not copied here.
- *   - The saved result image (`lib/result-image.ts`, `downloadResultImage`)
- *     stays English: it is a picture with the brand's own type on it, shared
- *     beyond the room, and its subtitle is pinned by a test.
- *   - The guess game page (`app/game/page.tsx`) stays English; this table is
- *     the order page's only.
+ *   - The saved result image (`downloadResultImage`) follows the game's
+ *     language since 2026-12-15: its title, subtitle and "pts" are this
+ *     table's. The brand and address in its footer are not words.
+ *   - The guess game page (`app/game/page.tsx`) has its own table,
+ *     `lib/game-copy.ts`, and reads this one for the lines both pages say.
  *
  * Pure and dependency-light: imported by the client page, its components and
  * the suite.
@@ -125,6 +125,8 @@ export interface OrderCopy {
   /** Game Over. */
   gameOver: string;
   finalScores: string;
+  /** The saved result image's subtitle. The image follows the game's language since 2026-12-15. */
+  resultSubtitle: (playlist: string) => string;
   pts: string;
   playAgain: string;
   saveResults: string;
@@ -227,6 +229,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "Game Over",
     finalScores: "Final Scores",
+    resultSubtitle: (playlist) => `Order by year · ${playlist}`,
     pts: "pts",
     playAgain: "Play Again →",
     saveResults: "Save Results",
@@ -323,6 +326,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "Fim de jogo",
     finalScores: "Placar final",
+    resultSubtitle: (playlist) => `Ordem por ano · ${playlist}`,
     pts: "pts",
     playAgain: "Jogar de novo →",
     saveResults: "Salvar resultado",
@@ -417,6 +421,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "遊戲結束",
     finalScores: "最終分數",
+    resultSubtitle: (playlist) => `依年份排序 · ${playlist}`,
     pts: "分",
     playAgain: "再玩一次 →",
     saveResults: "儲存結果",
@@ -512,6 +517,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "Fin del juego",
     finalScores: "Marcador final",
+    resultSubtitle: (playlist) => `Orden por año · ${playlist}`,
     pts: "pts",
     playAgain: "Jugar de nuevo →",
     saveResults: "Guardar resultado",

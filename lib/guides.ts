@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { socialMetadata } from "@/lib/page-metadata";
+import { contentMetadata, localePath, type ContentLocale } from "@/lib/content-locale";
 
 /**
  * The guides index — one entry per article under `/guides`.
@@ -43,6 +43,9 @@ export interface Guide {
   /** Slugs of two or three siblings, rendered as "read next". */
   related: string[];
 }
+
+/** The four strings of a guide that are written per language. */
+export type GuideText = Pick<Guide, "title" | "navTitle" | "description" | "lede">;
 
 export const GUIDES: Guide[] = [
   {
@@ -271,6 +274,11 @@ export const GUIDES: Guide[] = [
   },
 ];
 
+/** A guide's address in a language: `/guides/<slug>`, `/pt/guides/<slug>`. */
+export function guidePath(slug: string, locale: ContentLocale = "en"): string {
+  return localePath(`/guides/${slug}`, locale);
+}
+
 /** Lookup by slug. Returns undefined for an unknown one — callers 404. */
 export function getGuide(slug: string): Guide | undefined {
   return GUIDES.find((g) => g.slug === slug);
@@ -327,24 +335,33 @@ export function requireGuide(slug: string): Guide {
  * half that decides what a search result says.
  */
 export function guideMetadata(slug: string): Metadata {
-  const guide = requireGuide(slug);
-  return {
+  return metadataFor(requireGuide(slug), "en");
+}
+
+/** One guide's metadata in the language it is told in. Shared with `lib/guides-i18n.ts`. */
+export function metadataFor(guide: Guide, locale: ContentLocale): Metadata {
+  return contentMetadata({
+    path: `/guides/${guide.slug}`,
+    locale,
     title: guide.navTitle,
     description: guide.description,
-    alternates: { canonical: `/guides/${guide.slug}` },
-    ...socialMetadata({
-      path: `/guides/${guide.slug}`,
-      title: guide.title,
-      description: guide.description,
-      type: "article",
-      publishedTime: guide.published,
-    }),
-  };
+    cardTitle: guide.title,
+    type: "article",
+    publishedTime: guide.published,
+  });
 }
 
 /** Formats an ISO day the same way on the server and the client. */
-export function formatGuideDate(iso: string): string {
+export function formatGuideDate(iso: string, locale: ContentLocale = "en"): string {
   const [year, month, day] = iso.split("-").map(Number);
+  if (locale === "zh") return `${year} 年 ${month} 月 ${day} 日`;
+  if (locale === "pt" || locale === "es") {
+    const names =
+      locale === "pt"
+        ? ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+        : ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    return `${day} de ${names[month - 1]} de ${year}`;
+  }
   const months = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",

@@ -715,8 +715,8 @@ export default function OrderPage() {
     drawCardHeader(ctx, {
       width: W,
       kicker: "GUESS SONG",
-      title: "Final Scores",
-      subtitle: `Order by year · ${playlistName}`,
+      title: copy.finalScores,
+      subtitle: copy.resultSubtitle(playlistName),
     });
 
     sortedPlayers.forEach((p, idx) => {
@@ -745,7 +745,7 @@ export default function OrderPage() {
       ctx.fillText(scoreStr, W - 44 - ctx.measureText(scoreStr).width, y + rowH / 2 + 10);
       ctx.font = "11px sans-serif";
       ctx.fillStyle = "#444";
-      ctx.fillText("pts", W - 40, y + rowH / 2 + 10);
+      ctx.fillText(copy.pts, W - 40, y + rowH / 2 + 10);
     });
 
     drawCardFooter(ctx, W, headerH + sortedPlayers.length * rowH + 20);

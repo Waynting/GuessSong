@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
-import { socialMetadata } from "@/lib/page-metadata";
+import { contentMetadata } from "@/lib/content-locale";
 import Link from "next/link";
 import { ArticleShell } from "@/components/article-shell";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { POLICY_LAST_UPDATED } from "@/lib/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = contentMetadata({
+  path: "/terms",
+  locale: "en",
   title: "Terms of Use",
   description:
     "The terms you accept by using GuessSong: what the game is, what it is not, how it relates to Spotify, iTunes and Deezer, and the limits of the service.",
-  alternates: {
-    canonical: "/terms",
-    languages: { en: "/terms", "zh-TW": "/zh/terms", "x-default": "/terms" },
-  },
-  ...socialMetadata({
-    path: "/terms",
-    title: "Terms of Use — GuessSong",
-    description:
-      "The terms you accept by using GuessSong: what the game is, what it is not, how it relates to Spotify, iTunes and Deezer, and the limits of the service.",
-  }),
-};
+  cardTitle: "Terms of Use — GuessSong",
+});
 
 export default function TermsPage() {
   return (

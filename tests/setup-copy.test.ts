@@ -267,7 +267,7 @@ describe("rootLocaleFor", () => {
       expect(rootLocaleFor(header), header).toBe("es");
     }
     const page = read("app/es/page.tsx");
-    expect(page).toMatch(/<SetupPage locale="es" \/>/);
+    expect(page).toMatch(/<SetupPage locale="es" guideTitles=\{guideNavTitles\("es"\)\} \/>/);
     expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
     expect(page).toMatch(/alternates: \{ canonical: "\/" \}/);
     expect(read("middleware.ts")).toMatch(/es: "\/es",/);
@@ -333,7 +333,7 @@ describe("middleware.ts", () => {
     expect(rootLocaleFor("zh-TW,zh;q=0.9")).toBe("zh");
     expect(rootLocaleFor("en,zh;q=0.9")).toBe("en");
     const page = read("app/zh/play/page.tsx");
-    expect(page).toMatch(/<SetupPage locale="zh" \/>/);
+    expect(page).toMatch(/<SetupPage locale="zh" guideTitles=\{guideNavTitles\("zh"\)\} \/>/);
     expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
     expect(page).toMatch(/alternates: \{ canonical: "\/" \}/);
   });
@@ -365,7 +365,7 @@ describe("the /pt route", () => {
   });
 
   it("renders the same setup page in Portuguese, prerendered — no request-time reads", () => {
-    expect(pt).toMatch(/return <SetupPage locale="pt" \/>;/);
+    expect(pt).toMatch(/return <SetupPage locale="pt" guideTitles=\{guideNavTitles\("pt"\)\} \/>;/);
     expect(read("app/page.tsx")).toMatch(/return <SetupPage locale="en" \/>;/);
     for (const source of [pt, read("app/page.tsx")]) {
       expect(source).not.toMatch(/headers\(\)|cookies\(\)|searchParams|force-dynamic|revalidate/);
@@ -373,8 +373,12 @@ describe("the /pt route", () => {
     }
   });
 
-  it("is neither disallowed (a crawler must read the noindex) nor in the sitemap", () => {
+  it("is neither disallowed (a crawler must read the noindex) nor in the sitemap", async () => {
     expect(read("app/robots.ts")).not.toMatch(/["']\/pt/);
-    expect(read("app/sitemap.ts")).not.toMatch(/["'`]\/pt/);
+    // The content pages under /pt are in the sitemap since 2026-12-15; `/pt` itself is not.
+    const sitemap = (await import("@/app/sitemap")).default();
+    for (const twin of ["/pt", "/es", "/zh/play"]) {
+      expect(sitemap.some((e) => new URL(e.url).pathname === twin), twin).toBe(false);
+    }
   });
 });

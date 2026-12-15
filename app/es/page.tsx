@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { guideNavTitles } from "@/lib/guides-i18n";
 import { SetupPage } from "../setup-page";
 
 /**
@@ -22,5 +23,5 @@ export const metadata: Metadata = {
 };
 
 export default function SetupPageEs() {
-  return <SetupPage locale="es" />;
+  return <SetupPage locale="es" guideTitles={guideNavTitles("es")} />;
 }

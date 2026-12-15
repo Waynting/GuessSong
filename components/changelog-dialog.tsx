@@ -245,7 +245,7 @@ export function ChangelogDialog({ locale, onClose: close }: ChangelogDialogProps
                   gap: "10px",
                 }}
               >
-                {entry.changes.map((change) => (
+                {entry.changes.map((change, index) => (
                   <li
                     key={change.text}
                     style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}
@@ -270,7 +270,7 @@ export function ChangelogDialog({ locale, onClose: close }: ChangelogDialogProps
                     <span
                       style={{ fontSize: "13.5px", color: "#ddd", lineHeight: 1.55 }}
                     >
-                      {changeText(change, locale)}
+                      {changeText(entry, index, locale)}
                     </span>
                   </li>
                 ))}
