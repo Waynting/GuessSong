@@ -16,7 +16,7 @@
  * Portuguese, rewrites — not redirects — to `/pt`, a second prerendered
  * route that renders the same `SetupPage` with `locale="pt"`. Chinese is the
  * same branch since 2026-12-15: `/zh/play`, kept apart from `/zh`, which is
- * the natively written landing page and stays indexable. The URL stays
+ * the natively written landing page and stays indexable. Spanish is `/es`. The URL stays
  * `/`, the HTML is Portuguese from the first byte, and Googlebot (English)
  * gets today's `/` unchanged. `/pt` is `noindex` with a canonical to `/`, so
  * it never competes with `/` in search. `docs/decisions.md` has the
@@ -44,7 +44,7 @@ import { THEME_CAPTION, type ChipRowKind, type StarterKey } from "@/lib/starter-
 import { TEAM_NAMES } from "@/lib/teams";
 import { challengeBanner } from "@/lib/challenge";
 
-export const SETUP_LOCALES = ["en", "pt", "zh"] as const;
+export const SETUP_LOCALES = ["en", "pt", "zh", "es"] as const;
 export type SetupLocale = (typeof SETUP_LOCALES)[number];
 
 export function isSetupLocale(value: unknown): value is SetupLocale {
@@ -57,7 +57,7 @@ export function isSetupLocale(value: unknown): value is SetupLocale {
  * game, and a key on each of ~3k starts a day would be a command per start
  * spent saying so. The key tail comes from this closed set and nothing else.
  */
-export const COUNTED_SETUP_LOCALES = ["pt", "zh"] as const;
+export const COUNTED_SETUP_LOCALES = ["pt", "zh", "es"] as const;
 export type CountedSetupLocale = (typeof COUNTED_SETUP_LOCALES)[number];
 
 export function isCountedSetupLocale(value: unknown): value is CountedSetupLocale {
@@ -841,11 +841,214 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       remove: (name) => `移除 ${name}`,
     },
   },
+  /*
+   * Neutral Latin American Spanish ("tú"), written for a party host. The
+   * names the error table's Spanish refers to are fixed: the games are
+   * "Adivina la canción" and "Ponlas en orden", the setting is "Número de
+   * canciones" with "Todas", the solo tile is "Solo yo", and Buzzer Mode is
+   * "Modo Timbre".
+   */
+  es: {
+    whoQuestion: "¿Quién juega?",
+    who: {
+      solo: { title: "Solo yo", sub: "Cuatro canciones, de la más antigua a la más nueva. Sin sonido: el juego anota los puntos solo." },
+      group: { title: "Un grupo", sub: "Suena un fragmento, todos gritan el título." },
+      mixed: { title: "La playlist de cada uno", sub: "Cada quien agrega una playlist; adivinen de quién es la canción." },
+    },
+    faqs: [
+      {
+        q: "¿Cómo se juega a adivinar la canción?",
+        a: "Pega una playlist pública de Spotify y agrega el nombre de todos. Suena un fragmento corto, todos adivinan en voz alta, y el anfitrión toca a quien acertó primero: 3 puntos por la canción, 1 por el álbum.",
+      },
+      {
+        q: "¿Necesito cuenta de Spotify? ¿Es gratis?",
+        a: "Sin cuenta, sin iniciar sesión, sin pagar nada. GuessSong es gratis y open source (código abierto).",
+      },
+      {
+        q: "¿Cada quien puede usar su propia playlist?",
+        a: "Sí. Elige \"La playlist de cada uno\" y GuessSong las mezcla en una sola, con un punto extra por adivinar de quién era la canción.",
+      },
+      {
+        q: "¿Qué playlists funcionan?",
+        a: "Cualquier enlace de playlist o álbum público; las playlists privadas y las del propio Spotify (Descubrimiento semanal y parecidas) no se pueden leer. Los fragmentos vienen de iTunes y Deezer, y las pocas canciones sin fragmento se saltan.",
+      },
+    ],
+
+    playlistLabel: "Playlist, álbum o artista de Spotify",
+    playlistPlaceholder: "Enlace de playlist, álbum o artista de Spotify, o el nombre de un artista",
+    collectLabel: "Juntar playlists",
+    useQrInstead: "Usar un código QR →",
+
+    playersLabel: "Jugadores",
+    playerPlaceholder: (n) => `Jugador ${n}`,
+    removePlayer: (n) => `Quitar jugador ${n}`,
+    addPlayer: "Agregar jugador",
+    buzzerNudge: {
+      guessLead: "¿Todos tienen celular? Cada quien toca el timbre en el suyo. ",
+      orderLead: "¿Todos tienen celular? Cada quien ordena en el suyo. ",
+      guessCta: "Activar el Modo Timbre →",
+      orderCta: "Jugar en los celulares →",
+    },
+
+    settingsLabel: "Ajustes",
+    summary: {
+      guess: "Adivina la canción",
+      order: "Ponlas en orden",
+      // Just the length, for the Portuguese reason: the row must not wrap at 390px.
+      clips: (s) => `${s}s`,
+      songsPerPlayer: (n) => `${n} canciones por jugador`,
+      orderSongs: (count) => (count === "all" ? "Todas las canciones" : `${count} canciones`),
+      allSongs: "Todas las canciones",
+      songs: (n) => `${n} canciones`,
+      phones: "Celulares",
+      buzzer: "Timbre",
+      on: "activado",
+      off: "apagado",
+    },
+    settingsDone: "Listo ▴",
+    settingsChange: "Cambiar ▾",
+
+    gameLabel: "Juego",
+    guessPill: "Adivina la canción",
+    orderPill: "Ponlas en orden",
+    guessBlurb: "Suena un fragmento, todos gritan el título, y tú das los puntos.",
+    orderBlurb: "Cuatro canciones, de la más antigua a la más nueva. Sin sonido: el juego anota los puntos solo.",
+
+    clipLabel: "Duración del fragmento",
+    clipPill: (s) => `${s}s`,
+    songCountLabel: "Número de canciones",
+    allPill: "Todas",
+    customPlaceholder: "Otro",
+    customAria: (max) => `Otro número de canciones, de 1 a ${max}`,
+    perPlayerLabel: "Canciones por jugador",
+
+    buzzerLabel: { guess: "Modo Timbre", order: "Jugar en los celulares" },
+    buzzerOn: "✓ Activado",
+    buzzerTurnOn: "Activar",
+    buzzerHelp: {
+      guess: "Cada quien toca el timbre en su propio celular.",
+      order: "Cada quien ordena las cartas en su propio celular, y cada celular gana sus propios puntos.",
+    },
+
+    roomLabel: "Sala",
+    passPhoneInstead: "Mejor pasar este celular de mano en mano →",
+
+    loading: "Cargando la playlist",
+    start: "Empezar el juego →",
+
+    quizCardTitle: "¿No vas a jugar ahora?",
+    quizCardSub: "Crea un enlace de Quiz de Gusto para tus amigos →",
+    daily: {
+      title: (n) => `Reto del día #${n}`,
+      sub: "Cinco canciones para poner en orden: las mismas para todos hoy →",
+      loading: "Repartiendo las cinco de hoy…",
+      done: (n, score, size) => `Reto del día #${n} — hecho: ${score}/${size}`,
+      shareAgain: "Compartir",
+      copied: "Copiado ✓",
+      tomorrow: (next) => `Vuelve mañana por el #${next}.`,
+      player: "Tú",
+    },
+
+    whatIsTitle: "¿Qué es GuessSong?",
+    whatIsBody:
+      "Un juego gratis de adivinar canciones para fiestas. Pega cualquier playlist pública de Spotify, pon fragmentos cortos y compitan por decir el título primero. Sin iniciar sesión.",
+    howToPlay: "Cómo se juega (en inglés) →",
+    faqTitle: "Preguntas frecuentes",
+    guidesTitle: "Guías (en inglés)",
+    allGuides: "Todas las guías →",
+
+    recall: { line: "Completado con tu último juego aquí.", startFresh: "Empezar de cero" },
+    chipRow: { recent: "Recientes", starters: "Playlists para empezar", themes: "Temas", playlists: "Playlists" },
+    themeCaption: "Elige un tema",
+    teams: {
+      toggle: "Dividir en dos equipos",
+      off: "Apagado",
+      on: "Activado",
+      needTwo: "Se necesitan 2 por equipo",
+      chipAria: (name, side, other) => `${name} está en el ${side}. Pasar al ${other}`,
+      names: { a: "Equipo A", b: "Equipo B" },
+    },
+    challengeBanner: (score, max) => `Tu amigo sacó ${score} de ${max} en esta playlist: intenta superarlo`,
+    starterCaption: (count) =>
+      count === 1 ? "¿No tienes una playlist a mano? Empieza con la nuestra" : "¿No tienes una playlist a mano? Prueba una de estas",
+    starters: {
+      party_hits: {
+        name: "Party Hits 2010–2026",
+        blurb: "Las canciones que todos conocen de los últimos quince años.",
+      },
+      reggaeton: {
+        name: "Reggaetón Viejo",
+        blurb: "Reggaetón de la vieja escuela: Don Omar, Wisin & Yandel, Arcángel.",
+      },
+      decades: { name: "Éxitos de todas las décadas", blurb: "Canciones que todos conocen, de los años 60 hasta hoy." },
+      classics: { name: "Un himno por año", blurb: "De The Beach Boys a Sabrina Carpenter, de 1966 hasta hoy." },
+    },
+
+    status: {
+      addPlayers: (n) => `Agrega ${n} ${plural(n, "jugador", "jugadores")} más para empezar`,
+      openRoom: "Abre la sala primero",
+      waitingPlaylists: (n) => `Esperando ${n} ${plural(n, "playlist", "playlists")} más`,
+      phonesReady: (n) => `${n} ${plural(n, "celular listo", "celulares listos")}`,
+      nobodyScanned: "Nadie ha escaneado todavía; igual puedes empezar",
+      soloStarter: (name) => `¿Sin enlace? Empezar pone «${name}»`,
+    },
+
+    room: {
+      describe: (collectsPlaylists, buzzer, orderGame) => {
+        const gets = orderGame ? "las cartas" : "un timbre";
+        if (collectsPlaylists && buzzer) {
+          return `Un solo código QR hace las dos cosas: los jugadores lo escanean para agregar una playlist y recibir ${gets}.`;
+        }
+        if (collectsPlaylists) return "Los jugadores escanean un código QR para agregar su propia playlist.";
+        return `Los jugadores escanean un código QR para recibir ${gets} en su celular.`;
+      },
+      yourName: "Tu nombre",
+      hostCanPlay: {
+        guess: "Tú también puedes tocar el timbre desde esta pantalla.",
+        order: "Tú también puedes jugar desde esta pantalla.",
+      },
+      opening: "Abriendo la sala...",
+      open: "Abrir sala",
+      shareTitle: (code) => `Entra a la sala ${code} en GuessSong`,
+      qrAlt: (code) => `Código QR para entrar a la sala ${code}`,
+      linkCopied: "✓ Enlace copiado",
+      shareLink: "Compartir enlace de la sala",
+      orSendLink: "O manda el enlace.",
+      reconnect: "Reconectar",
+      connecting: "Conectando a la sala…",
+      inTheRoom: (n) => `${n} en la sala`,
+      noPlaylistYet: " · sin playlist todavía",
+      tracks: (n) => ` · ${n} ${plural(n, "canción", "canciones")}`,
+      away: " (ausente)",
+      nobodyYetBuzzer: "Nadie todavía; quien llegue tarde puede entrar a mitad del juego.",
+      nobodyYet: "Nadie todavía.",
+      hostPlaylistIn: (n, from) => `✓ Tu playlist ya entró: ${n} ${plural(n, "canción", "canciones")} de ${from}`,
+      addYourOwn: "Agrega tu propia playlist también.",
+      adding: "Agregando...",
+      addMine: "Agregar mi playlist",
+      oneCodeBoth:
+        "Un solo código hace las dos cosas: las playlists se cierran cuando empieza el juego, los timbres siguen abiertos.",
+    },
+
+    collector: {
+      full: (max) => `${max} jugadores es el máximo: quita a alguien para agregar a otro.`,
+      added: (name) => `✓ La playlist de ${name} ya entró`,
+      passOn: "Pásale el celular al siguiente jugador",
+      next: "Siguiente jugador →",
+      yourName: "Tu nombre",
+      namePlaceholder: "Nombre del jugador",
+      nameTaken: "Ese nombre ya entró: elige otro.",
+      yourPlaylist: "Tu playlist de Spotify",
+      addAndPass: "Agregar y pasar el celular →",
+      joined: (n) => `${n} ${plural(n, "jugador entró", "jugadores entraron")}`,
+      remove: (name) => `Quitar a ${name}`,
+    },
+  },
 };
 
 /** The `lang` attribute for a page rendered in `locale`. */
 export function setupLang(locale: SetupLocale): string | undefined {
-  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : undefined;
+  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : locale === "es" ? "es" : undefined;
 }
 
 /**

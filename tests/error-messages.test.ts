@@ -21,7 +21,7 @@ import {
 import { errorResponse } from "@/lib/api-error";
 
 const CODES = Object.keys(ERROR_MESSAGES) as AppErrorCode[];
-const LOCALES: ErrorLocale[] = ["en", "zh", "pt"];
+const LOCALES: ErrorLocale[] = ["en", "zh", "pt", "es"];
 
 /** `{seconds}` etc., in the order they appear. */
 function placeholders(text: string): string[] {
@@ -701,9 +701,15 @@ describe("detectErrorLocale", () => {
     }
   });
 
+  it("reads Spanish from any es tag (2026-12-15)", () => {
+    for (const tag of ["es", "es-MX", "es-419", "es-ES", "ES-ar"]) {
+      expect(detectErrorLocale(tag), tag).toBe("es");
+    }
+  });
+
   it("falls back to English for everything else, including no tag at all", () => {
     // "ptx" and "pta" are not Portuguese; only `pt` and `pt-*` are.
-    for (const tag of ["en", "en-US", "ja", "es-BR", "ptx", "", "not-a-tag"]) {
+    for (const tag of ["en", "en-US", "ja", "fr-FR", "esx", "ptx", "", "not-a-tag"]) {
       expect(detectErrorLocale(tag), tag).toBe("en");
     }
     // Server render: `navigator` is undefined and this must not throw.

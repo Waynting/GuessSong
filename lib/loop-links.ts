@@ -145,10 +145,11 @@ export const LOOP_FOOTER_LABEL = "Made with GuessSong — host your own";
  * names the product exactly once — components/loop-cta.tsx bolds it by
  * splitting on it.
  */
-export const LOOP_LABELS: Record<"en" | "zh" | "pt", { cta: string; footer: string }> = {
+export const LOOP_LABELS: Record<"en" | "zh" | "pt" | "es", { cta: string; footer: string }> = {
   en: { cta: LOOP_CTA_LABEL, footer: LOOP_FOOTER_LABEL },
   zh: { cta: "自己開一局 →", footer: "用 GuessSong 玩的，你也可以開一局" },
   pt: { cta: "Crie seu próprio jogo →", footer: "Feito com GuessSong — crie o seu" },
+  es: { cta: "Crea tu propio juego →", footer: "Hecho con GuessSong — crea el tuyo" },
 };
 /** Under the QR code on the Game Over screen. */
 export const LOOP_QR_CAPTION = "Scan to host your own game";

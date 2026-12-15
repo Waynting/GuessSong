@@ -299,4 +299,75 @@ export const GAME_COPY: Record<OrderLocale, GameCopy> = {
       waiting: "等下一段片段",
     },
   },
+  /* Neutral Latin American Spanish, in the Spanish setup page's voice: "fragmento" is a clip, "timbre" the buzzer. */
+  es: {
+    install: {
+      title: "Instalar GuessSong",
+      desc: "La próxima vez, comparte una playlist de Spotify directo al juego.",
+      button: "Instalar",
+    },
+    albumAlt: "Portada del álbum",
+    playAria: "Reproducir el fragmento",
+    clip: {
+      absent: "No hay audio para esta canción",
+      unavailable: "No pudimos cargar este fragmento. Es culpa nuestra, no de la canción",
+      blockedPlay: "Tu navegador detuvo el sonido. Toca Play otra vez",
+      blockedResume: "Tu navegador detuvo el sonido. Toca Continuar",
+      retry: "Intentar de nuevo",
+    },
+    findingAudio: "Buscando el audio…",
+    pressPlay: "Toca Play para empezar el fragmento",
+    reveal: "Revelar la respuesta →",
+    paused: "En pausa: alguien tocó el timbre",
+    listening: "Escuchando…",
+    whatSong: "¿Qué canción es?",
+    stop: "Detener",
+    resume: "Continuar",
+    replay: "Repetir",
+    albumShown: "Portada mostrada",
+    albumHint: "Mostrar la portada como pista",
+    skip: "Saltar canción",
+    lyricFinding: "Buscando un verso…",
+    lyricRead: "Leer un verso de la letra",
+    lyricQuote: (line) => `«${line}»`,
+    fromPlaylists: (names) =>
+      names.length > 1 ? `¡De las playlists de ${names.join(" y ")}!` : `De la playlist de ${names[0]}`,
+    buzzedFirst: (name, seconds) => `${name} tocó primero — ${seconds} s`,
+    correct: "Correcto +3",
+    wrong: "Incorrecto",
+    wrongNext: (name) => `Incorrecto → ${name}`,
+    queue: (names) => `Fila: ${names.join(" → ")}`,
+    whoGuessed: "¿Quién adivinó la canción? (+3 pts)",
+    songAwarded: (name) => `+3 pts → ${name}`,
+    albumLabel: "Álbum +1",
+    albumAwarded: (name) => `+1 pt → ${name}`,
+    sourceLabel: "De quién es la playlist +2",
+    sourceAwarded: (name) => `+2 pts → ${name}`,
+    nextTrack: "Siguiente canción →",
+    saveTaste: "Guardar tarjeta de gusto",
+    skipped: (dropped) =>
+      !Number.isFinite(dropped) || dropped < 1
+        ? null
+        : dropped === 1
+        ? "Se saltó 1 canción sin fragmento en ningún lado"
+        : `Se saltaron ${dropped} canciones sin fragmento en ningún lado`,
+    roundSummary: (summary) =>
+      summary.played === 0
+        ? null
+        : `${summary.unnamed} de ${summary.played} canciones nadie supo nombrar · ${summary.sourceCorrect} atribuidas a la playlist correcta`,
+    host: {
+      room: "Sala",
+      connected: (n) => (n === 1 ? "1 conectado" : `${n} conectados`),
+      connecting: "Conectando…",
+      hideQr: "Ocultar QR",
+      showQr: "Mostrar QR",
+      qrAlt: (code) => `Código QR para entrar a la sala ${code}`,
+      youBuzzed: (order) => `Tocaste — #${order}`,
+      yourBuzzer: "Tu timbre (espacio)",
+      buzz: "TOCA — espacio",
+      moreInQueue: (n) => ` · ${n} más en la fila`,
+      open: "Abierta: nadie ha tocado todavía",
+      waiting: "Esperando el siguiente fragmento",
+    },
+  },
 };

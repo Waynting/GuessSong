@@ -27,8 +27,8 @@ describe("/share/unsupported", () => {
   it("has an entry to read", () => {
     expect(table).not.toBe("");
     for (const type of ["track", "unknown"]) {
-      // Once per language: en, zh, pt.
-      expect(table.match(new RegExp(`\\b${type}: \\{`, "g")) ?? [], type).toHaveLength(3);
+      // Once per language: en, zh, pt, es.
+      expect(table.match(new RegExp(`\\b${type}: \\{`, "g")) ?? [], type).toHaveLength(4);
     }
   });
 

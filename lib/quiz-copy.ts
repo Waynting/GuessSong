@@ -720,6 +720,166 @@ export const QUIZ_COPY: Record<SiteLocale, QuizCopy> = {
     mineTotalTakers: "respostas de amigos",
     mineDeviceNote: "Só este navegador vê esta página — os resultados ficam ligados ao aparelho que criou o quiz, não a uma conta. Limpar os dados do site apaga tudo.",
   },
+  /* Neutral Latin American Spanish, "tú": the quiz is "Quiz de Gusto", a hint "pista". */
+  es: {
+    introTitleOwner: "¿Qué tan bien conoces el gusto musical de {owner}?",
+    introTitlePlaylist: "¿Qué tan bien conoces esta playlist?",
+    introBody:
+      "{count} preguntas, dos canciones en cada una: solo una está de verdad en la playlist. Tienes {hints} {hintWord} para escuchar la canción si te trabas.",
+    introBodyLyric:
+      "{count} preguntas, un verso de letra en cada una: dos canciones, ¿de cuál es? Tienes {hints} {hintWord} para escuchar la canción si te trabas.",
+    ogDescription:
+      "{count} preguntas. Dos canciones en cada una, solo una está de verdad en la playlist. ¿Sabes cuál?",
+    ogDescriptionLyric:
+      "{count} preguntas. Un verso de letra en cada una, dos canciones: ¿sabes de cuál es?",
+    ogFallbackTitle: "¿Qué tan bien conoces el gusto musical de tu amigo?",
+    ogFallbackDescription:
+      "Dos canciones por pregunta, solo una está de verdad en la playlist. ¿Sabes cuál?",
+    ogQuizLabel: "Quiz de gusto musical",
+    ogQuizLabelLyric: "Quiz de letras",
+    ogRule: "Dos canciones por pregunta: solo una está en la playlist",
+    ogRuleLyric: "Un verso de letra por pregunta: ¿de qué canción es?",
+    nameLabel: "Tu nombre",
+    namePlaceholder: "Para que sepan quién les ganó",
+    startButton: "Empezar →",
+    resumeButton: "Ver mi resultado otra vez",
+    resumeNote: "Este celular ya respondió como {name}.",
+    progress: "Pregunta {n} de {total}",
+    promptOwner: "¿Cuál de estas está en la playlist de {owner}?",
+    promptPlaylist: "¿Cuál de estas está en la playlist?",
+    promptLyricOwner: "¿De qué canción de {owner} es este verso?",
+    promptLyricPlaylist: "¿De qué canción es este verso?",
+    hintButton: "Escuchar una pista (quedan {remaining})",
+    hintLoading: "Buscando un fragmento…",
+    hintPlaying: "Esta es la canción que está en la playlist",
+    hintPlayingLyric: "Esta es la canción de donde sale el verso",
+    hintNone: "No hay fragmento para esta: la pista no se gastó",
+    hintBlocked: "El fragmento no arrancó: toca la pista otra vez",
+    hintsGone: "No quedan pistas",
+    nextButton: "Siguiente →",
+    submitButton: "Ver mi puntaje",
+    submitting: "Calificando…",
+    resultScore: "{correct} / {total}",
+    hintsUsedLine: "Usaste {hints} {hintWord}",
+    verdicts: {
+      soulmate: "Alma gemela musical",
+      close: "Conoces muy bien su gusto",
+      acquaintance: "Vas por buen camino",
+      guessing: "Cara o cruz",
+      stranger: "Completo desconocido",
+    },
+    boardTitleOwner: "Quién conoce mejor a {owner}",
+    boardTitlePlaylist: "Tabla de posiciones",
+    boardFull: "La tabla está llena, así que tu puntaje no se guardó; igual cuenta.",
+    refreshBoard: "Actualizar",
+    refreshingBoard: "Actualizando…",
+    youMarker: "tú",
+    shareButton: "Compartir mi puntaje",
+    copyLinkButton: "Copiar enlace",
+    copied: "¡Copiado!",
+    socialLead: "O publícalo en",
+    shareFailed: "No se pudo compartir ni copiar: copia este enlace a mano:",
+    shareText: "Saqué {correct}/{total} en el quiz de gusto musical de {owner}. ¿Puedes ganarme?",
+    shareTextPlaylist: "Saqué {correct}/{total} en el quiz de la playlist «{playlist}». ¿Puedes ganarme?",
+    ownerShareTextOwner: "¿Qué tan bien conoces el gusto musical de {owner}? {count} preguntas.",
+    ownerShareTextPlaylist: "¿Qué tan bien conoces la playlist «{playlist}»? {count} preguntas.",
+    ownerShareTextPlaylistBare: "¿Qué tan bien conoces la playlist «{playlist}»?",
+    hintStop: "Detener",
+    makeYourOwn: "Haz tu propio quiz →",
+    expires: "Este quiz expira el {date}.",
+    loading: "Cargando…",
+    retry: "Intentar de nuevo",
+    boardPageTitle: "Resultados",
+    boardQuestionCount: "{count} preguntas",
+    boardTakers: "respuestas: {count}",
+    boardAverage: "promedio {avg} / {total}",
+    boardEmpty: "Nadie lo ha respondido todavía. Manda el enlace y vuelve después.",
+    boardPerQuestion: "Por pregunta",
+    boardQuestionLabel: "P{n}",
+    boardCorrectRate: "aciertos: {correct} de {answered}",
+    boardNoData: "sin resultados todavía",
+    boardOpenQuiz: "Abrir el quiz",
+    boardCopyLink: "Copiar enlace",
+    boardShareLink: "Mandar a los amigos",
+    boardHintsColumn: "pistas",
+    boardRankingTitle: "Clasificación",
+    boardEasiest: "Todos la sabían",
+    boardHardest: "Nadie la reconoció",
+    boardRefresh: "Actualizar",
+    boardRefreshing: "Actualizando…",
+    boardShareFailed: "No se pudo abrir el menú de compartir ni el portapapeles: copia este enlace a mano:",
+    backButton: "Atrás",
+    resultKicker: "Tu veredicto",
+    resultSubjectOwner: "sobre el gusto de {owner}",
+    resultSubjectPlaylist: "sobre «{playlist}»",
+    rankLine: "#{rank} de {count}",
+    revealRight: "Correcto: es esa",
+    revealWrong: "No: es la otra",
+    revealPending: "Respondida: cuenta al final",
+    previewKicker: "Vista previa",
+    previewIntro:
+      "Este es tu propio quiz, tal como lo verán tus amigos. Tus respuestas no se guardan y no aparecen en la tabla.",
+    previewStart: "Empezar la vista previa →",
+    previewSendLead: "O mándalo ya: este es el enlace que abren tus amigos.",
+    previewResultNote: "Solo vista previa: este puntaje no se guardó, y tus amigos no lo verán.",
+    createDocTitle: "Quiz de Playlist de Spotify: ¿quién conoce tu gusto musical?",
+    createTitle: "Quiz de Gusto",
+    createSubtitle:
+      "Un enlace que tus amigos abren para adivinar tu gusto, y descubrir quién te conoce mejor.",
+    createPlaylistLabel: "Playlist de Spotify",
+    createEditorialWarning: "Las playlists editoriales (Descubrimiento semanal, etc.) pueden no funcionar",
+    createNameLabel: "Tu nombre",
+    createNamePlaceholder: "¿De quién es este gusto? (opcional)",
+    createTitlePreview: "Va en el título: «{title}»",
+    createQuestionsLabel: "Preguntas",
+    createKindLabel: "Tipo de pregunta",
+    createKindTitle: "Qué canción está en la playlist",
+    createKindLyric: "De qué canción es este verso",
+    createKindLyricNote:
+      "Un verso por pregunta, de una base pública de letras. Las canciones sin letra ahí se saltan; si son muy pocas, recibes el quiz de la playlist.",
+    createCustomCountLabel: "Número de preguntas personalizado, de {min} a {max}",
+    createLengthNote: "Tus amigos responden estas. Los quizzes cortos son los que la gente termina.",
+    createLastQuiz: "Tu último quiz sigue abierto",
+    createLoading: "Cargando la playlist",
+    createButton: "Crear enlace del quiz →",
+    createAgainButton: "Crear un enlace nuevo →",
+    createBackToParty: "← Volver al juego de fiesta",
+    createMakingLink: "Preparando tu enlace…",
+    createLinkFallback: "Enlace de tu quiz:",
+    panelQuestionsFrom: "{count} preguntas de",
+    panelLyricQuestionsFrom: "{count} preguntas de letra de",
+    panelQuizFrom: "Tu quiz de",
+    panelBuiltShorter: "Elegiste {requested}. La playlist tenía suficientes canciones distintas para {count}: agrega más y crea otro para tenerlas todas.",
+    panelLyricFallback:
+      "Muy pocas de estas canciones tienen letra que podamos citar, así que este es el quiz de la playlist: qué canción está en ella.",
+    panelSend: "Mandar a los amigos →",
+    panelCopyLink: "Copiar enlace",
+    panelCopied: "✓ Copiado",
+    panelShareFailed: "No se pudo compartir ni copiar desde aquí: mantén presionado este enlace para copiarlo:",
+    panelBoardLink: "Ver resultados →",
+    panelPreviewLink: "Ver la vista previa del quiz →",
+    panelResultsUntil: "Los resultados se ven solo en este dispositivo, hasta el {date}.",
+    panelShareTitle: "Quiz de gusto de GuessSong",
+    panelQrAlt: "Código QR del quiz {code}",
+    mineTitle: "Mis quizzes",
+    mineSubtitle: "Todos los quizzes hechos en este dispositivo, con quién ha respondido hasta ahora. Sin cuenta: este navegador es la llave.",
+    mineLink: "Mis quizzes ({count}) →",
+    mineEmpty: "Este dispositivo todavía no ha hecho ningún quiz, o se borraron sus datos. Los quizzes aparecen aquí en cuanto creas uno.",
+    mineCreate: "Crear un quiz",
+    mineNew: "novedades: +{count}",
+    mineTakersLabel: "respuestas",
+    mineLeader: "Líder: {name} {correct}/{total}",
+    mineLatest: "Última respuesta {when}",
+    mineExpiresIn: "quedan {days} d",
+    mineExpiresToday: "Menos de un día",
+    mineResults: "Resultados",
+    mineOpen: "Abrir",
+    mineGone: "Expiró: los quizzes duran una semana.",
+    mineNotHost: "Este dispositivo ya no puede abrir los resultados.",
+    mineTotalQuizzes: "quizzes activos",
+    mineTotalTakers: "respuestas de amigos",
+    mineDeviceNote: "Solo este navegador ve esta página: los resultados quedan ligados al dispositivo que creó el quiz, no a una cuenta. Borrar los datos del sitio lo elimina todo.",
+  },
 };
 
 /** Fills `{name}` placeholders. Unknown ones are left as-is, like `errorMessage`. */
@@ -923,7 +1083,7 @@ export function takerShareText(
 
 /** The expiry as a date in the reader's language. Client only — a locale string. */
 export function formatQuizDate(ms: number, locale: ErrorLocale): string {
-  return new Date(ms).toLocaleDateString(locale === "zh" ? "zh-TW" : locale === "pt" ? "pt-BR" : "en-US", {
+  return new Date(ms).toLocaleDateString(locale === "zh" ? "zh-TW" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-419" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -934,6 +1094,7 @@ export function formatQuizDate(ms: number, locale: ErrorLocale): string {
 export function hintWord(locale: ErrorLocale, count: number): string {
   if (locale === "zh") return "次提示";
   if (locale === "pt") return count === 1 ? "dica" : "dicas";
+  if (locale === "es") return count === 1 ? "pista" : "pistas";
   return count === 1 ? "hint" : "hints";
 }
 
@@ -944,6 +1105,13 @@ export function hintWord(locale: ErrorLocale, count: number): string {
  */
 export function relativeTime(ms: number, locale: ErrorLocale, now = Date.now()): string {
   const minutes = Math.max(0, Math.round((now - ms) / 60000));
+  if (locale === "es") {
+    if (minutes < 1) return "ahora mismo";
+    if (minutes < 60) return `hace ${minutes} min`;
+    const h = Math.round(minutes / 60);
+    if (h < 24) return `hace ${h} h`;
+    return `hace ${Math.round(h / 24)} d`;
+  }
   if (locale === "pt") {
     if (minutes < 1) return "agora mesmo";
     if (minutes < 60) return `há ${minutes} min`;

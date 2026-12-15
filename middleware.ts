@@ -39,6 +39,7 @@ const ROOT_PAGE: Record<RootLocale, string | null> = {
   en: null,
   pt: "/pt",
   zh: "/zh/play",
+  es: "/es",
 };
 
 export function middleware(request: NextRequest) {

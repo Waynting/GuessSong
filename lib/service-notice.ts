@@ -129,4 +129,14 @@ export const SERVICE_NOTICE_UI: Record<
     close: "Fechar aviso",
     repo: "Rodar sua própria cópia",
   },
+  // "El sitio" in both, for the same reason as the Portuguese.
+  es: {
+    title: {
+      blocked: "Las playlists nuevas no están cargando en el sitio ahora",
+      warning: "El sitio está cerca de la cuota de playlists de hoy",
+    },
+    dismiss: "Entendido",
+    close: "Cerrar aviso",
+    repo: "Correr tu propia copia",
+  },
 };

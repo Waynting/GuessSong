@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The site in four languages: English, Traditional Chinese, Brazilian
+  Portuguese and Spanish.** Every copy table in `lib/` carries all four, typed
+  so a missing line does not compile:
+  - **Quiz** (`QUIZ_COPY`, `QUIZ_ABOUT`): `pt` and `es` beside en/zh, with
+    their own plurals, dates and relative times. `SITE_LOCALES` is the closed
+    set a quiz can be stored in, and `siteLocale()` is a guard over it.
+  - **Join pages** — new `lib/join-copy.ts` for `/j/[code]`, `/buzz/[code]`,
+    the phone's buzzer and its order round, by the phone's language.
+    `describeBuzzer` takes the copy.
+  - **Setup page**: `/zh/play` and `/es` beside `/pt`, served at `/` by
+    `middleware.ts` on the top Accept-Language (rewrite, `noindex`, canonical
+    `/`). `/zh` stays the natively written landing page.
+    `host_locale:<pt|zh|es>` counts the games each hosts.
+  - **Game pages**: `/order` in zh and es; `/game` in all four through the new
+    `lib/game-copy.ts`, following the payload's `locale` like `/order`, with
+    the host's buzzer panel taking its words from the page.
+  - Errors (`ERROR_MESSAGES.es`, 92 codes), playlist help, the site notice,
+    the crash screen, the footer, the loop labels, `/share/unsupported`, and
+    the challenge, music-age, streak, daily and leftover lines.
+  - `en` is byte-identical throughout. `tests/spanish.test.ts`,
+    `tests/game-copy.test.ts`, `tests/join-copy.test.ts`.
+
+### Known gaps
+
+- `/about`, `/contact` and the guides are English only; `/privacy` and
+  `/terms` are en/zh; the changelog overlay is en/zh. The saved result image
+  and taste card stay English.
+- The pt, zh and es copy was written without a native reviewer.
+- Not checked in production: that Vercel's edge keeps `Vary: Accept-Language`
+  for the two new twins (the existing note about `/pt` applies).
+
 ### Fixed
 
 - **Every quiz page's tab title follows the reader's language.** `/quiz` and

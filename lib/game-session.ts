@@ -127,9 +127,9 @@ export interface GamePayload {
  * The non-English languages a game payload may carry. A closed set with an
  * allow-list, like `GAME_MODES`: English is the absence of the field.
  */
-export type GameLocale = "pt" | "zh";
+export type GameLocale = "pt" | "zh" | "es";
 
-export const GAME_LOCALES: readonly GameLocale[] = ["pt", "zh"];
+export const GAME_LOCALES: readonly GameLocale[] = ["pt", "zh", "es"];
 
 export function isGameLocale(value: unknown): value is GameLocale {
   return typeof value === "string" && (GAME_LOCALES as readonly string[]).includes(value);

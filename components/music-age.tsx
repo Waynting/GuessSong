@@ -34,7 +34,7 @@ export function MusicAgeCard({
   age: MusicAge;
   room: boolean;
   /** The game payload's language (lib/order-copy.ts). */
-  locale?: "en" | "pt" | "zh";
+  locale?: "en" | "pt" | "zh" | "es";
 }) {
   const [copied, setCopied] = useState(false);
   const copy = musicAgeCopy(age, room, locale);

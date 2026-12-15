@@ -47,6 +47,16 @@ const COPY: Record<SiteLocale, Record<ShareType, { title: string; body: string }
       body: "你分享的內容裡找不到 Spotify 歌單連結。請在 Spotify 打開你自己建立的歌單 → 點 ⋯ → 分享 → GuessSong。",
     },
   },
+  es: {
+    track: {
+      title: "Eso es una sola canción",
+      body: "GuessSong necesita una playlist entera para armar un juego. Comparte una playlist pública que tú mismo hayas creado; agrégale esta canción antes, si quieres.",
+    },
+    unknown: {
+      title: "No encontramos un enlace de playlist",
+      body: "No vimos un enlace de playlist de Spotify en lo que compartiste. En Spotify, abre una playlist que hayas creado → toca ⋯ → Compartir → GuessSong.",
+    },
+  },
   pt: {
     track: {
       title: "Isso é uma música só",
@@ -67,6 +77,7 @@ const COPY: Record<SiteLocale, Record<ShareType, { title: string; body: string }
 const TIP: Record<SiteLocale, string> = {
   en: "Tip: the playlist has to be public, and made by a person. Private playlists can't be loaded, and neither can Spotify's own — Today's Top Hits, Discover Weekly, anything called “This Is”.",
   zh: "提示：歌單必須是公開的，而且是個人建立的。私人歌單讀不到，Spotify 官方的歌單也不行，例如 Today's Top Hits、Discover Weekly，還有名稱是「This Is」開頭的歌單。",
+  es: "Consejo: la playlist tiene que ser pública y hecha por una persona. Las playlists privadas no cargan, y tampoco las del propio Spotify: Today's Top Hits, Descubrimiento semanal, cualquiera que se llame “This Is”.",
   pt: "Dica: a playlist precisa ser pública e feita por uma pessoa. Playlists privadas não carregam, nem as do próprio Spotify — Today's Top Hits, Descobertas da Semana, qualquer uma chamada “This Is”.",
 };
 
@@ -74,6 +85,7 @@ const HOME: Record<SiteLocale, string> = {
   en: "Go to GuessSong →",
   zh: "前往 GuessSong →",
   pt: "Ir para o GuessSong →",
+  es: "Ir a GuessSong →",
 };
 
 function readType(): ShareType {

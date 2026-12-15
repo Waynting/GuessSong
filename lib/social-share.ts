@@ -45,7 +45,7 @@ export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatform, string> = {
 export function socialPlatformsFor(locale: ErrorLocale): readonly SocialPlatform[] {
   if (locale === "zh") return ["line", "threads", "facebook", "x", "whatsapp"];
   // WhatsApp is where a Brazilian group chat is.
-  if (locale === "pt") return ["whatsapp", "facebook", "x", "threads", "line"];
+  if (locale === "pt" || locale === "es") return ["whatsapp", "facebook", "x", "threads", "line"];
   return ["x", "whatsapp", "facebook", "threads", "line"];
 }
 

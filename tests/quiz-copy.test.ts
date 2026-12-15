@@ -353,8 +353,9 @@ describe("the quiz in Portuguese", () => {
 
   it("is a language a quiz can be stored and unfurled in, and an unknown one still reads English", async () => {
     const { SITE_LOCALES, siteLocale } = await import("@/lib/error-messages");
-    expect([...SITE_LOCALES]).toEqual(["en", "zh", "pt"]);
+    expect([...SITE_LOCALES]).toEqual(["en", "zh", "pt", "es"]);
     expect(siteLocale("pt")).toBe("pt");
+    expect(siteLocale("es")).toBe("es");
     expect(siteLocale("zh")).toBe("zh");
     expect(siteLocale("fr")).toBe("en");
     expect(siteLocale(undefined)).toBe("en");

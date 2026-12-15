@@ -176,4 +176,52 @@ export const QUIZ_ABOUT: Record<SiteLocale, QuizAboutCopy> = {
     },
     partyHref: "/",
   },
+  es: {
+    howTitle: "Cómo funciona el quiz de gusto",
+    steps: [
+      {
+        title: "Pega una playlist pública de Spotify",
+        text: "Sirve cualquier playlist que hayas creado o que sigas, siempre que sea pública. Pon tu nombre para que el quiz diga de quién es el gusto y elige de 10 a 50 preguntas.",
+      },
+      {
+        title: "Manda el enlace a tu grupo",
+        text: "Recibes un enlace corto y un código QR. Tus amigos lo abren en el celular, sin app y sin registrarse, y la tarjeta de vista previa en el chat ya muestra tu nombre.",
+      },
+      {
+        title: "Tus amigos eligen la canción que es tuya de verdad",
+        text: "Cada pregunta muestra dos canciones y solo una está en tu playlist. Cada respuesta dice al instante si acertaron, y al final llegan el puntaje y un veredicto.",
+      },
+      {
+        title: "Mira cómo van llegando los resultados",
+        text: "Una tabla ordena a todos los que respondieron. En el dispositivo que creó el quiz también ves qué canciones todos conocían y cuáles nadie reconoció.",
+      },
+    ],
+    faqTitle: "Preguntas sobre el quiz",
+    faqs: [
+      {
+        q: "¿El quiz de playlist de Spotify es gratis?",
+        a: "Sí. No hay cuenta, inicio de sesión ni app que instalar, ni para ti ni para los amigos que responden.",
+      },
+      {
+        q: "¿De dónde salen las respuestas incorrectas?",
+        a: "Nunca de tu playlist. Son canciones reales elegidas para sonar creíbles junto a las tuyas, de los mismos artistas o en el mismo idioma cuando se puede.",
+      },
+      {
+        q: "¿Cuánto dura el enlace del quiz?",
+        a: "Una semana. Hasta cincuenta amigos pueden responder y entrar en la tabla en ese tiempo.",
+      },
+      {
+        q: "¿Cómo veo quién respondió mi quiz?",
+        a: "Abre Mis quizzes en el celular o la computadora donde lo creaste. No hay cuenta, así que ese navegador es lo que prueba que el quiz es tuyo.",
+      },
+    ],
+    closing: {
+      before: "¿Prefieres jugar en voz alta, todos en la misma sala? El ",
+      party: "juego de fiesta de adivinar la canción",
+      middle: " pone fragmentos del mismo tipo de playlist, y las ",
+      guides: "guías",
+      after: " (en inglés) ayudan a elegir una playlist que funcione bien.",
+    },
+    partyHref: "/",
+  },
 };

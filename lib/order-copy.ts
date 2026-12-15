@@ -44,17 +44,17 @@ import { LOOP_QR_CAPTION } from "@/lib/loop-links";
 import { SETUP_COPY } from "@/lib/setup-copy";
 import { TEAM_NAMES, type TeamSide } from "@/lib/teams";
 
-export const ORDER_LOCALES = ["en", "pt", "zh"] as const;
+export const ORDER_LOCALES = ["en", "pt", "zh", "es"] as const;
 export type OrderLocale = (typeof ORDER_LOCALES)[number];
 
 /** The page's language for a payload's `locale`: absent (or anything else) is English. */
 export function orderLocaleOf(locale: GameLocale | undefined): OrderLocale {
-  return locale === "pt" || locale === "zh" ? locale : "en";
+  return locale === "pt" || locale === "zh" || locale === "es" ? locale : "en";
 }
 
 /** The `lang` attribute for the page's main container, or undefined for the document's own. */
 export function orderLang(locale: OrderLocale): string | undefined {
-  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : undefined;
+  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : locale === "es" ? "es" : undefined;
 }
 
 export interface OrderCopy {
@@ -449,6 +449,101 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
       copied: "已複製 ✓",
       tomorrow: "明天有新的五首。",
       gridAria: (score, size) => `${size} 張中有 ${score} 張在對的位置`,
+    },
+  },
+  /*
+   * Neutral Latin American Spanish, in the Spanish setup page's voice:
+   * "Ponlas en orden" is the game, "la más antigua" the oldest song, "ronda"
+   * a round, "Equipo A/B" the teams. Kept about as long as the English in
+   * the one-line slots at 390px.
+   */
+  es: {
+    loading: "Cargando…",
+
+    round: "Ronda",
+    endGame: "Terminar",
+
+    prompt: {
+      revealed: "De la más antigua a la más nueva: el orden real",
+      phones: "Cada quien ordena en su celular. Mueve una carta aquí y la tuya también cuenta",
+      solo: "La más antigua arriba. Arrastra las cartas para ordenarlas y luego revela",
+      unsure: "¿No estás seguro? Revela igual: adivinar también cuenta.",
+    },
+
+    cardAria: (title, position, total) => `${title}, posición ${position} de ${total}. Usa las flechas para moverla.`,
+    rankAria: (rank) => `Puesto ${rank}`,
+    cardLetterAria: (letter) => `Carta ${letter}`,
+    fromPlaylists: (names) => (names.length > 1 ? `Playlists de ${names.join(" y ")}` : `Playlist de ${names[0]}`),
+    yours: (slot) => `tú: ${slot}.º`,
+
+    room: {
+      reconnect: "Reconectar",
+      connecting: (code) => `Conectando a la sala ${code}…`,
+      noPhones: (code) => `Sala ${code} · ningún celular todavía`,
+      lockedIn: (code, locked, total) =>
+        `Sala ${code} · ${locked} de ${total} ${total === 1 ? "celular confirmó" : "celulares confirmaron"}`,
+    },
+
+    reveal: "Revelar los años →",
+
+    phone: {
+      here: " (aquí)",
+      didntPlay: "no jugó",
+      didntLock: "no confirmó",
+      fullOrder: (points) => `orden completo +${points}`,
+      oldestRight: (points) => `acertó la más antigua +${points}`,
+      noPoints: "sin puntos",
+    },
+
+    nextRound: "Siguiente ronda →",
+    seeFinalScores: "Ver el marcador final →",
+
+    result: {
+      allRight: "Todas las cartas en su lugar",
+      partial: (inPlace, total, oldest) => `${inPlace} de ${total} en su lugar · la más antigua ${oldest ? "✓" : "✗"}`,
+      untouched: "Quedó como se repartió: arrastra las cartas en la próxima ronda para sumar puntos.",
+      awarded: (points, name) => `+${points} pts → ${name}`,
+      fullOrderMissed: (points) => `Orden completo +${points}: esta vez no`,
+      whoCalled: (points) => `¿Quién acertó el orden completo? (+${points} pts)`,
+      oldestLabel: (points) => `Canción más antigua +${points}`,
+      notThisTime: "esta vez no",
+      oldestAwarded: (points, name) => `+${points} pt → ${name}`,
+    },
+
+    gameOver: "Fin del juego",
+    finalScores: "Marcador final",
+    pts: "pts",
+    playAgain: "Jugar de nuevo →",
+    saveResults: "Guardar resultado",
+    copyMix: "Copiar la mezcla",
+    mixCopied: "Copiado ✓",
+    mixAria: "La playlist mezclada, lista para copiar",
+    mixedNextGame: "Próximo juego: cada quien trae su playlist →",
+    qrCaption: "Escanea para crear tu juego",
+
+    scoreboard: "Marcador",
+
+    teams: {
+      names: SETUP_COPY.es.teams.names,
+      tie: "Empate",
+      wins: (team) => `Gana el ${team}`,
+      ptsEach: "pts c/u",
+      vs: (team, total) => `vs ${team} ${total}`,
+    },
+
+    challenge: {
+      againstBody: "Las mismas canciones, en el mismo orden que el juego de tu amigo.",
+    },
+
+    daily: {
+      playlistName: (n) => `Reto del día #${n}`,
+      title: (n) => `Reto #${n}`,
+      scoreLine: (score, size) => `${score}/${size} en su lugar`,
+      body: "Las mismas cinco canciones para todos hoy. Manda tus cuadritos: sin spoilers.",
+      share: "Compartir mi resultado",
+      copied: "Copiado ✓",
+      tomorrow: "Mañana hay cinco nuevas.",
+      gridAria: (score, size) => `${score} de ${size} en su lugar`,
     },
   },
 };

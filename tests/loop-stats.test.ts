@@ -1458,8 +1458,8 @@ describe("how the playlist got into the field", () => {
       }
     });
 
-    it("keys pt and, since 2026-12-15, zh — and nothing else", async () => {
-      expect(Object.keys(keys.hostLocale)).toEqual(["pt", "zh"]);
+    it("keys pt and, since 2026-12-15, zh and es — and nothing else", async () => {
+      expect(Object.keys(keys.hostLocale)).toEqual(["pt", "zh", "es"]);
       kv.incrs = [];
       __resetLivenessForTests();
       await recordGameStart(1, { locale: "zh" });

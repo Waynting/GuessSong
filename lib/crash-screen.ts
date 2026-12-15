@@ -44,4 +44,10 @@ export const CRASH_SCREEN_UI: Record<
     restart: "Começar de novo",
     report: "Relatar o problema",
   },
+  es: {
+    title: "El juego se detuvo",
+    retry: "Intentar de nuevo",
+    restart: "Empezar de nuevo",
+    report: "Reportar el problema",
+  },
 };

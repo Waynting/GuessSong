@@ -51,8 +51,9 @@ function render(value: unknown): string {
 }
 
 describe("the order copy table", () => {
-  it("ships English, Portuguese and Chinese, the same shape in each, nothing empty", () => {
-    expect([...ORDER_LOCALES]).toEqual(["en", "pt", "zh"]);
+  it("ships English, Portuguese, Chinese and Spanish, the same shape in each, nothing empty", () => {
+    expect([...ORDER_LOCALES]).toEqual(["en", "pt", "zh", "es"]);
+    expect(leaves(ORDER_COPY.es).sort()).toEqual(leaves(ORDER_COPY.en).sort());
     expect(leaves(ORDER_COPY.pt).sort()).toEqual(leaves(ORDER_COPY.en).sort());
     expect(leaves(ORDER_COPY.zh).sort()).toEqual(leaves(ORDER_COPY.en).sort());
     // No Chinese entry renders the English one: Chinese shares no word with it.
