@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { errorMessage } from "@/lib/error-messages";
 import { useErrorLocale } from "@/lib/use-error-locale";
-import { SETUP_COPY, type SetupLocale } from "@/lib/setup-copy";
+import { SETUP_COPY, forcedLocale, type SetupLocale } from "@/lib/setup-copy";
 import { usePlaylistLinkCheck } from "@/lib/use-playlist-link";
 import { ROOM_MAX_SUBMISSIONS } from "@/types/room";
 
@@ -46,7 +46,7 @@ export function MixedPlaylistCollector({
   const playlistLink = usePlaylistLinkCheck(playlistUrl, "collector");
   // The device's language for errors, except on the Portuguese page.
   const deviceLocale = useErrorLocale();
-  const locale = pageLocale === "pt" ? "pt" : deviceLocale;
+  const locale = forcedLocale(pageLocale) ?? deviceLocale;
   const trimmedName = name.trim();
   const isDuplicateName = contributions.some(
     (c) => c.name.toLowerCase() === trimmedName.toLowerCase()

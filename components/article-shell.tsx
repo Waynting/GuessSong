@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTENT_LANG } from "@/lib/content-locale";
 import { SiteFooter, type FooterLocale } from "@/components/site-footer";
 
 /**
@@ -244,7 +245,7 @@ export function ArticleShell({
       {/* The root layout owns <html lang="en">; the Chinese policy pages
           scope their own, the way /zh does, or they are Chinese text that
           search engines and screen readers are told is English. */}
-      <main className="article-main" lang={locale === "zh" ? "zh-Hant-TW" : undefined}>
+      <main className="article-main" lang={CONTENT_LANG[locale]}>
         <div className="article-col">
           <Link href={backHref} className="article-back">
             {backLabel}

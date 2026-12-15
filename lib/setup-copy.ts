@@ -14,7 +14,9 @@
  * `/` is prerendered and must stay that way. `middleware.ts` (matcher `/`
  * only) reads `Accept-Language` and, when the reader's top preference is
  * Portuguese, rewrites — not redirects — to `/pt`, a second prerendered
- * route that renders the same `SetupPage` with `locale="pt"`. The URL stays
+ * route that renders the same `SetupPage` with `locale="pt"`. Chinese is the
+ * same branch since 2026-12-15: `/zh/play`, kept apart from `/zh`, which is
+ * the natively written landing page and stays indexable. Spanish is `/es`. The URL stays
  * `/`, the HTML is Portuguese from the first byte, and Googlebot (English)
  * gets today's `/` unchanged. `/pt` is `noindex` with a canonical to `/`, so
  * it never competes with `/` in search. `docs/decisions.md` has the
@@ -42,7 +44,7 @@ import { THEME_CAPTION, type ChipRowKind, type StarterKey } from "@/lib/starter-
 import { TEAM_NAMES } from "@/lib/teams";
 import { challengeBanner } from "@/lib/challenge";
 
-export const SETUP_LOCALES = ["en", "pt"] as const;
+export const SETUP_LOCALES = ["en", "pt", "zh", "es"] as const;
 export type SetupLocale = (typeof SETUP_LOCALES)[number];
 
 export function isSetupLocale(value: unknown): value is SetupLocale {
@@ -55,7 +57,7 @@ export function isSetupLocale(value: unknown): value is SetupLocale {
  * game, and a key on each of ~3k starts a day would be a command per start
  * spent saying so. The key tail comes from this closed set and nothing else.
  */
-export const COUNTED_SETUP_LOCALES = ["pt"] as const;
+export const COUNTED_SETUP_LOCALES = ["pt", "zh", "es"] as const;
 export type CountedSetupLocale = (typeof COUNTED_SETUP_LOCALES)[number];
 
 export function isCountedSetupLocale(value: unknown): value is CountedSetupLocale {
@@ -547,9 +549,9 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
     whatIsTitle: "O que é o GuessSong?",
     whatIsBody:
       "Um jogo gratuito de adivinhar músicas para festas. Cole qualquer playlist pública do Spotify, toque trechos curtos e dispute quem diz o nome da música primeiro. Sem login.",
-    howToPlay: "Como jogar (em inglês) →",
+    howToPlay: "Como jogar →",
     faqTitle: "Perguntas frequentes",
-    guidesTitle: "Guias (em inglês)",
+    guidesTitle: "Guias",
     allGuides: "Todos os guias →",
 
     recall: { line: "Preenchido com o seu último jogo aqui.", startFresh: "Começar do zero" },
@@ -639,9 +641,422 @@ export const SETUP_COPY: Record<SetupLocale, SetupCopy> = {
       remove: (name) => `Remover ${name}`,
     },
   },
+  /*
+   * Traditional Chinese (Taiwan), written for a host rather than translated
+   * word for word, in the voice of `/zh` and the error table's Chinese. The
+   * names the error table refers to are fixed: the games are 「猜歌」 and
+   * 「排順序」, the setting is 「歌曲數」 with 「全部」, the solo tile is
+   * 「只有我」, and Buzzer Mode is 「搶答器模式」.
+   */
+  zh: {
+    whoQuestion: "誰要玩？",
+    who: {
+      solo: { title: "只有我", sub: "四首歌，從最舊排到最新。不播音樂，分數自動算。" },
+      group: { title: "一群人", sub: "播一段片段，大家喊出歌名。" },
+      mixed: { title: "每個人的歌單", sub: "每個人交一份歌單，猜這首是誰的。" },
+    },
+    faqs: [
+      {
+        q: "猜歌遊戲怎麼玩？",
+        a: "貼上一份公開的 Spotify 歌單，輸入大家的名字。遊戲會播一小段片段，大家直接喊答案，主持人點最先答對的人：歌名 3 分，專輯名 1 分。",
+      },
+      {
+        q: "需要 Spotify 帳號嗎？要錢嗎？",
+        a: "不用帳號、不用登入、不用付錢。GuessSong 免費，而且是開源的。",
+      },
+      {
+        q: "每個人可以用自己的歌單嗎？",
+        a: "可以。選「每個人的歌單」，GuessSong 會把大家的歌單混成一池，猜出這首是誰的還有加分。",
+      },
+      {
+        q: "哪些歌單可以用？",
+        a: "任何公開的歌單或專輯連結都可以；私人歌單和 Spotify 官方的歌單（每週新發現那一類）讀不到。片段來自 iTunes 和 Deezer，少數沒有片段的歌會自動跳過。",
+      },
+    ],
+
+    playlistLabel: "Spotify 歌單、專輯或歌手",
+    playlistPlaceholder: "貼上 Spotify 歌單、專輯或歌手連結，或直接輸入歌手名字",
+    collectLabel: "收集歌單",
+    useQrInstead: "改用 QR code →",
+
+    playersLabel: "玩家",
+    playerPlaceholder: (n) => `玩家 ${n}`,
+    removePlayer: (n) => `移除玩家 ${n}`,
+    addPlayer: "新增玩家",
+    buzzerNudge: {
+      guessLead: "每個人都有手機？用手機搶答。",
+      orderLead: "每個人都有手機？各自在手機上排。",
+      guessCta: "開啟搶答器模式 →",
+      orderCta: "用手機玩 →",
+    },
+
+    settingsLabel: "設定",
+    summary: {
+      guess: "猜歌",
+      order: "排順序",
+      clips: (s) => `${s} 秒片段`,
+      songsPerPlayer: (n) => `每人 ${n} 首`,
+      orderSongs: (count) => (count === "all" ? "全部歌曲" : `${count} 首歌`),
+      allSongs: "全部歌曲",
+      songs: (n) => `${n} 首歌`,
+      phones: "手機",
+      buzzer: "搶答器",
+      on: "開",
+      off: "關",
+    },
+    settingsDone: "完成 ▴",
+    settingsChange: "更改 ▾",
+
+    gameLabel: "玩法",
+    guessPill: "猜歌",
+    orderPill: "排順序",
+    guessBlurb: "播一段片段，大家喊出歌名，由你給分。",
+    orderBlurb: "四首歌，從最舊排到最新。不播音樂，分數自動算。",
+
+    clipLabel: "片段長度",
+    clipPill: (s) => `${s} 秒`,
+    songCountLabel: "歌曲數",
+    allPill: "全部",
+    customPlaceholder: "自訂",
+    customAria: (max) => `自訂歌曲數，1 到 ${max}`,
+    perPlayerLabel: "每人歌曲數",
+
+    buzzerLabel: { guess: "搶答器模式", order: "用手機玩" },
+    buzzerOn: "✓ 已開啟",
+    buzzerTurnOn: "開啟",
+    buzzerHelp: {
+      guess: "每個人用自己的手機搶答。",
+      order: "每個人在自己的手機上排順序，每支手機各自計分。",
+    },
+
+    roomLabel: "房間",
+    passPhoneInstead: "改成輪流傳這支手機 →",
+
+    loading: "正在讀取歌單",
+    start: "開始遊戲 →",
+
+    quizCardTitle: "現在不玩？",
+    quizCardSub: "做一個品味鑒定連結給朋友 →",
+    daily: {
+      title: (n) => `今日挑戰 #${n}`,
+      sub: "五首歌排順序，今天每個人都是同一題 →",
+      loading: "正在發今天的五首…",
+      done: (n, score, size) => `今日挑戰 #${n}，完成：${score}/${size}`,
+      shareAgain: "分享",
+      copied: "已複製 ✓",
+      tomorrow: (next) => `明天再來挑戰 #${next}。`,
+      player: "你",
+    },
+
+    whatIsTitle: "GuessSong 是什麼？",
+    whatIsBody:
+      "免費的派對猜歌遊戲。貼上任何公開的 Spotify 歌單，播放短片段，比誰先喊出歌名。不用登入。",
+    howToPlay: "怎麼玩 →",
+    faqTitle: "常見問題",
+    guidesTitle: "遊戲指南",
+    allGuides: "所有指南 →",
+
+    recall: { line: "已帶入你上次在這裡玩的設定。", startFresh: "重新開始" },
+    chipRow: { recent: "最近用過", starters: "現成歌單", themes: "主題", playlists: "歌單" },
+    themeCaption: "選一個主題",
+    teams: {
+      toggle: "分成兩隊",
+      off: "關",
+      on: "開",
+      needTwo: "每隊至少 2 人",
+      chipAria: (name, side, other) => `${name} 在${side}。移到${other}`,
+      names: { a: "A 隊", b: "B 隊" },
+    },
+    challengeBanner: (score, max) => `朋友在這份歌單拿了 ${score}／${max} 分，來超過他`,
+    starterCaption: (count) => (count === 1 ? "手邊沒有歌單？先用我們的" : "手邊沒有歌單？試試這幾份"),
+    starters: {
+      party_hits: {
+        name: "Party Hits 2010–2026",
+        blurb: "近十五年大家都聽過的歌。",
+      },
+      reggaeton: {
+        name: "Reggaetón Viejo",
+        blurb: "老派雷鬼動：Don Omar、Wisin & Yandel、Arcángel。",
+      },
+      decades: { name: "每個年代的金曲", blurb: "大家都聽過的歌，從 1960 年代到現在。" },
+      classics: { name: "一年一首代表作", blurb: "從 The Beach Boys 到 Sabrina Carpenter，1966 年到現在。" },
+    },
+
+    status: {
+      addPlayers: (n) => `再加 ${n} 位玩家就能開始`,
+      openRoom: "請先開房間",
+      waitingPlaylists: (n) => `還在等 ${n} 份歌單`,
+      phonesReady: (n) => `${n} 支手機已就緒`,
+      nobodyScanned: "還沒有人掃碼，但還是可以開始",
+      soloStarter: (name) => `沒有連結？按開始會玩「${name}」`,
+    },
+
+    room: {
+      describe: (collectsPlaylists, buzzer, orderGame) => {
+        const gets = orderGame ? "拿到卡片" : "拿到搶答鈕";
+        if (collectsPlaylists && buzzer) {
+          return `一個 QR code 兩件事一起做：玩家掃碼就能交歌單，同時${gets}。`;
+        }
+        if (collectsPlaylists) return "玩家掃 QR code 交出自己的歌單。";
+        return `玩家掃 QR code，就能在手機上${gets}。`;
+      },
+      yourName: "你的名字",
+      hostCanPlay: {
+        guess: "你也可以在這個畫面搶答。",
+        order: "你也可以在這個畫面一起玩。",
+      },
+      opening: "正在開房間…",
+      open: "開房間",
+      shareTitle: (code) => `到 GuessSong 加入房間 ${code}`,
+      qrAlt: (code) => `加入房間 ${code} 的 QR code`,
+      linkCopied: "✓ 連結已複製",
+      shareLink: "分享加入連結",
+      orSendLink: "或直接傳連結。",
+      reconnect: "重新連線",
+      connecting: "正在連線到房間…",
+      inTheRoom: (n) => `房間裡有 ${n} 人`,
+      noPlaylistYet: " · 還沒交歌單",
+      tracks: (n) => ` · ${n} 首`,
+      away: "（離開中）",
+      nobodyYetBuzzer: "還沒有人。晚到的人可以中途加入。",
+      nobodyYet: "還沒有人。",
+      hostPlaylistIn: (n, from) => `✓ 你的歌單加進來了：${from} 的 ${n} 首歌`,
+      addYourOwn: "也把你自己的歌單加進來。",
+      adding: "加入中…",
+      addMine: "加入我的歌單",
+      oneCodeBoth: "一組代碼兩件事一起做：遊戲開始後就不能再交歌單，搶答鈕則一直開著。",
+    },
+
+    collector: {
+      full: (max) => `最多 ${max} 位玩家，要先移除一位才能再加。`,
+      added: (name) => `✓ ${name} 的歌單加進來了`,
+      passOn: "把手機傳給下一位玩家",
+      next: "下一位玩家 →",
+      yourName: "你的名字",
+      namePlaceholder: "玩家名稱",
+      nameTaken: "這個名字已經有人用了，請換一個。",
+      yourPlaylist: "你的 Spotify 歌單",
+      addAndPass: "加入並傳手機 →",
+      joined: (n) => `已有 ${n} 位玩家加入`,
+      remove: (name) => `移除 ${name}`,
+    },
+  },
+  /*
+   * Neutral Latin American Spanish ("tú"), written for a party host. The
+   * names the error table's Spanish refers to are fixed: the games are
+   * "Adivina la canción" and "Ponlas en orden", the setting is "Número de
+   * canciones" with "Todas", the solo tile is "Solo yo", and Buzzer Mode is
+   * "Modo Timbre".
+   */
+  es: {
+    whoQuestion: "¿Quién juega?",
+    who: {
+      solo: { title: "Solo yo", sub: "Cuatro canciones, de la más antigua a la más nueva. Sin sonido: el juego anota los puntos solo." },
+      group: { title: "Un grupo", sub: "Suena un fragmento, todos gritan el título." },
+      mixed: { title: "La playlist de cada uno", sub: "Cada quien agrega una playlist; adivinen de quién es la canción." },
+    },
+    faqs: [
+      {
+        q: "¿Cómo se juega a adivinar la canción?",
+        a: "Pega una playlist pública de Spotify y agrega el nombre de todos. Suena un fragmento corto, todos adivinan en voz alta, y el anfitrión toca a quien acertó primero: 3 puntos por la canción, 1 por el álbum.",
+      },
+      {
+        q: "¿Necesito cuenta de Spotify? ¿Es gratis?",
+        a: "Sin cuenta, sin iniciar sesión, sin pagar nada. GuessSong es gratis y open source (código abierto).",
+      },
+      {
+        q: "¿Cada quien puede usar su propia playlist?",
+        a: "Sí. Elige \"La playlist de cada uno\" y GuessSong las mezcla en una sola, con un punto extra por adivinar de quién era la canción.",
+      },
+      {
+        q: "¿Qué playlists funcionan?",
+        a: "Cualquier enlace de playlist o álbum público; las playlists privadas y las del propio Spotify (Descubrimiento semanal y parecidas) no se pueden leer. Los fragmentos vienen de iTunes y Deezer, y las pocas canciones sin fragmento se saltan.",
+      },
+    ],
+
+    playlistLabel: "Playlist, álbum o artista de Spotify",
+    playlistPlaceholder: "Enlace de playlist, álbum o artista de Spotify, o el nombre de un artista",
+    collectLabel: "Juntar playlists",
+    useQrInstead: "Usar un código QR →",
+
+    playersLabel: "Jugadores",
+    playerPlaceholder: (n) => `Jugador ${n}`,
+    removePlayer: (n) => `Quitar jugador ${n}`,
+    addPlayer: "Agregar jugador",
+    buzzerNudge: {
+      guessLead: "¿Todos tienen celular? Cada quien toca el timbre en el suyo. ",
+      orderLead: "¿Todos tienen celular? Cada quien ordena en el suyo. ",
+      guessCta: "Activar el Modo Timbre →",
+      orderCta: "Jugar en los celulares →",
+    },
+
+    settingsLabel: "Ajustes",
+    summary: {
+      guess: "Adivina la canción",
+      order: "Ponlas en orden",
+      // Just the length, for the Portuguese reason: the row must not wrap at 390px.
+      clips: (s) => `${s}s`,
+      songsPerPlayer: (n) => `${n} canciones por jugador`,
+      orderSongs: (count) => (count === "all" ? "Todas las canciones" : `${count} canciones`),
+      allSongs: "Todas las canciones",
+      songs: (n) => `${n} canciones`,
+      phones: "Celulares",
+      buzzer: "Timbre",
+      on: "activado",
+      off: "apagado",
+    },
+    settingsDone: "Listo ▴",
+    settingsChange: "Cambiar ▾",
+
+    gameLabel: "Juego",
+    guessPill: "Adivina la canción",
+    orderPill: "Ponlas en orden",
+    guessBlurb: "Suena un fragmento, todos gritan el título, y tú das los puntos.",
+    orderBlurb: "Cuatro canciones, de la más antigua a la más nueva. Sin sonido: el juego anota los puntos solo.",
+
+    clipLabel: "Duración del fragmento",
+    clipPill: (s) => `${s}s`,
+    songCountLabel: "Número de canciones",
+    allPill: "Todas",
+    customPlaceholder: "Otro",
+    customAria: (max) => `Otro número de canciones, de 1 a ${max}`,
+    perPlayerLabel: "Canciones por jugador",
+
+    buzzerLabel: { guess: "Modo Timbre", order: "Jugar en los celulares" },
+    buzzerOn: "✓ Activado",
+    buzzerTurnOn: "Activar",
+    buzzerHelp: {
+      guess: "Cada quien toca el timbre en su propio celular.",
+      order: "Cada quien ordena las cartas en su propio celular, y cada celular gana sus propios puntos.",
+    },
+
+    roomLabel: "Sala",
+    passPhoneInstead: "Mejor pasar este celular de mano en mano →",
+
+    loading: "Cargando la playlist",
+    start: "Empezar el juego →",
+
+    quizCardTitle: "¿No vas a jugar ahora?",
+    quizCardSub: "Crea un enlace de Quiz de Gusto para tus amigos →",
+    daily: {
+      title: (n) => `Reto del día #${n}`,
+      sub: "Cinco canciones para poner en orden: las mismas para todos hoy →",
+      loading: "Repartiendo las cinco de hoy…",
+      done: (n, score, size) => `Reto del día #${n} — hecho: ${score}/${size}`,
+      shareAgain: "Compartir",
+      copied: "Copiado ✓",
+      tomorrow: (next) => `Vuelve mañana por el #${next}.`,
+      player: "Tú",
+    },
+
+    whatIsTitle: "¿Qué es GuessSong?",
+    whatIsBody:
+      "Un juego gratis de adivinar canciones para fiestas. Pega cualquier playlist pública de Spotify, pon fragmentos cortos y compitan por decir el título primero. Sin iniciar sesión.",
+    howToPlay: "Cómo se juega →",
+    faqTitle: "Preguntas frecuentes",
+    guidesTitle: "Guías",
+    allGuides: "Todas las guías →",
+
+    recall: { line: "Completado con tu último juego aquí.", startFresh: "Empezar de cero" },
+    chipRow: { recent: "Recientes", starters: "Playlists para empezar", themes: "Temas", playlists: "Playlists" },
+    themeCaption: "Elige un tema",
+    teams: {
+      toggle: "Dividir en dos equipos",
+      off: "Apagado",
+      on: "Activado",
+      needTwo: "Se necesitan 2 por equipo",
+      chipAria: (name, side, other) => `${name} está en el ${side}. Pasar al ${other}`,
+      names: { a: "Equipo A", b: "Equipo B" },
+    },
+    challengeBanner: (score, max) => `Tu amigo sacó ${score} de ${max} en esta playlist: intenta superarlo`,
+    starterCaption: (count) =>
+      count === 1 ? "¿No tienes una playlist a mano? Empieza con la nuestra" : "¿No tienes una playlist a mano? Prueba una de estas",
+    starters: {
+      party_hits: {
+        name: "Party Hits 2010–2026",
+        blurb: "Las canciones que todos conocen de los últimos quince años.",
+      },
+      reggaeton: {
+        name: "Reggaetón Viejo",
+        blurb: "Reggaetón de la vieja escuela: Don Omar, Wisin & Yandel, Arcángel.",
+      },
+      decades: { name: "Éxitos de todas las décadas", blurb: "Canciones que todos conocen, de los años 60 hasta hoy." },
+      classics: { name: "Un himno por año", blurb: "De The Beach Boys a Sabrina Carpenter, de 1966 hasta hoy." },
+    },
+
+    status: {
+      addPlayers: (n) => `Agrega ${n} ${plural(n, "jugador", "jugadores")} más para empezar`,
+      openRoom: "Abre la sala primero",
+      waitingPlaylists: (n) => `Esperando ${n} ${plural(n, "playlist", "playlists")} más`,
+      phonesReady: (n) => `${n} ${plural(n, "celular listo", "celulares listos")}`,
+      nobodyScanned: "Nadie ha escaneado todavía; igual puedes empezar",
+      soloStarter: (name) => `¿Sin enlace? Empezar pone «${name}»`,
+    },
+
+    room: {
+      describe: (collectsPlaylists, buzzer, orderGame) => {
+        const gets = orderGame ? "las cartas" : "un timbre";
+        if (collectsPlaylists && buzzer) {
+          return `Un solo código QR hace las dos cosas: los jugadores lo escanean para agregar una playlist y recibir ${gets}.`;
+        }
+        if (collectsPlaylists) return "Los jugadores escanean un código QR para agregar su propia playlist.";
+        return `Los jugadores escanean un código QR para recibir ${gets} en su celular.`;
+      },
+      yourName: "Tu nombre",
+      hostCanPlay: {
+        guess: "Tú también puedes tocar el timbre desde esta pantalla.",
+        order: "Tú también puedes jugar desde esta pantalla.",
+      },
+      opening: "Abriendo la sala...",
+      open: "Abrir sala",
+      shareTitle: (code) => `Entra a la sala ${code} en GuessSong`,
+      qrAlt: (code) => `Código QR para entrar a la sala ${code}`,
+      linkCopied: "✓ Enlace copiado",
+      shareLink: "Compartir enlace de la sala",
+      orSendLink: "O manda el enlace.",
+      reconnect: "Reconectar",
+      connecting: "Conectando a la sala…",
+      inTheRoom: (n) => `${n} en la sala`,
+      noPlaylistYet: " · sin playlist todavía",
+      tracks: (n) => ` · ${n} ${plural(n, "canción", "canciones")}`,
+      away: " (ausente)",
+      nobodyYetBuzzer: "Nadie todavía; quien llegue tarde puede entrar a mitad del juego.",
+      nobodyYet: "Nadie todavía.",
+      hostPlaylistIn: (n, from) => `✓ Tu playlist ya entró: ${n} ${plural(n, "canción", "canciones")} de ${from}`,
+      addYourOwn: "Agrega tu propia playlist también.",
+      adding: "Agregando...",
+      addMine: "Agregar mi playlist",
+      oneCodeBoth:
+        "Un solo código hace las dos cosas: las playlists se cierran cuando empieza el juego, los timbres siguen abiertos.",
+    },
+
+    collector: {
+      full: (max) => `${max} jugadores es el máximo: quita a alguien para agregar a otro.`,
+      added: (name) => `✓ La playlist de ${name} ya entró`,
+      passOn: "Pásale el celular al siguiente jugador",
+      next: "Siguiente jugador →",
+      yourName: "Tu nombre",
+      namePlaceholder: "Nombre del jugador",
+      nameTaken: "Ese nombre ya entró: elige otro.",
+      yourPlaylist: "Tu playlist de Spotify",
+      addAndPass: "Agregar y pasar el celular →",
+      joined: (n) => `${n} ${plural(n, "jugador entró", "jugadores entraron")}`,
+      remove: (name) => `Quitar a ${name}`,
+    },
+  },
 };
 
 /** The `lang` attribute for a page rendered in `locale`. */
 export function setupLang(locale: SetupLocale): string | undefined {
-  return locale === "pt" ? "pt-BR" : undefined;
+  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : locale === "es" ? "es" : undefined;
+}
+
+/**
+ * The language a translated setup page forces on what it renders — errors,
+ * the service notice, the footer, the payload — or undefined on the English
+ * page, where those follow the device as they always have. One place, so a
+ * new language cannot be forced in one spot and forgotten in the next.
+ */
+export function forcedLocale(locale: SetupLocale): CountedSetupLocale | undefined {
+  return locale === "en" ? undefined : locale;
 }

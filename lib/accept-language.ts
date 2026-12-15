@@ -12,8 +12,8 @@
  * write it. A malformed header is English, never an error.
  */
 
-/** The page a request for `/` is served: today's English, or `/pt`. */
-export type RootLocale = "en" | "pt";
+/** The page a request for `/` is served: today's English, `/pt`, `/zh/play` or `/es`. */
+export type RootLocale = "en" | "pt" | "zh" | "es";
 
 /** Bounds the work on a header an unauthenticated caller wrote. */
 const MAX_HEADER_LENGTH = 512;
@@ -40,5 +40,10 @@ export function rootLocaleFor(acceptLanguage: string | null | undefined): RootLo
     if (!best || q > best.q) best = { tag, q };
   }
   if (!best) return "en";
-  return best.tag === "pt" || best.tag.startsWith("pt-") ? "pt" : "en";
+  if (best.tag === "pt" || best.tag.startsWith("pt-")) return "pt";
+  // Any Chinese: the page is Traditional (Taiwan), and a Simplified reader is
+  // still far better served by it than by English — the error table's rule.
+  if (best.tag === "zh" || best.tag.startsWith("zh-")) return "zh";
+  if (best.tag === "es" || best.tag.startsWith("es-")) return "es";
+  return "en";
 }

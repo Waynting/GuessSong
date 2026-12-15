@@ -19,6 +19,7 @@
 import { useState } from "react";
 import type { BuzzerPhase, BuzzEntry } from "@/lib/buzzer-protocol";
 import { buzzerRoundKey, describeBuzzer } from "@/lib/buzzer-round";
+import type { JoinCopy } from "@/lib/join-copy";
 
 export interface BuzzerButtonProps {
   phase: BuzzerPhase;
@@ -29,6 +30,8 @@ export interface BuzzerButtonProps {
   playerId: string;
   connected: boolean;
   onBuzz: () => void;
+  /** The phone's language, from the page (`JOIN_COPY`). */
+  copy: JoinCopy;
 }
 
 export function BuzzerButton({
@@ -39,6 +42,7 @@ export function BuzzerButton({
   playerId,
   connected,
   onBuzz,
+  copy,
 }: BuzzerButtonProps) {
   // Local half of the two-layer debounce. The room dedupes by playerId too, but
   // this is what stops a mobile long-press from firing a burst of frames in the
@@ -64,7 +68,7 @@ export function BuzzerButton({
     onBuzz();
   }
 
-  const visual = describeBuzzer({ connected, phase, myBuzz, iWon, winner, pressed });
+  const visual = describeBuzzer({ connected, phase, myBuzz, iWon, winner, pressed }, copy);
 
   return (
     <div className="flex flex-1 flex-col">

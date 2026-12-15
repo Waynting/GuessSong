@@ -39,7 +39,9 @@ import { BuzzerHostPanel, type BuzzerControls } from "@/components/buzzer-host-p
 import { LoopQr } from "@/components/loop-qr";
 import { streakLine, takeStreakResult, type StreakResult } from "@/lib/streak";
 import { closeRoundEntry, type RoundHistoryEntry } from "@/lib/round-history";
-import { describeRounds, summarizeRounds } from "@/lib/round-summary";
+import { summarizeRounds } from "@/lib/round-summary";
+import { GAME_COPY, type GameCopy } from "@/lib/game-copy";
+import { ORDER_COPY, orderLang, orderLocaleOf, type OrderLocale } from "@/lib/order-copy";
 import { formatMixList } from "@/lib/mix-export";
 import { buildTasteCard } from "@/lib/taste-card";
 import {
@@ -71,9 +73,8 @@ import {
 } from "@/lib/clip-start";
 import { createClipClock } from "@/lib/clip-clock";
 import { createFirstClipTracker, firstClipPath } from "@/lib/first-clip";
-import { dropSilentUpcoming, silentSkippedLine } from "@/lib/track-queue";
+import { dropSilentUpcoming } from "@/lib/track-queue";
 import {
-  MIXED_NEXT_GAME_LABEL,
   MIXED_SETUP_HREF,
   PHONE_MEDIA_QUERY,
   gameOverOnward,
@@ -102,7 +103,7 @@ interface SoundRequest {
 const ALBUM_PLACEHOLDER =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%231a1a1a'/%3E%3Ccircle cx='200' cy='200' r='80' fill='%23222'/%3E%3Ccircle cx='200' cy='200' r='20' fill='%23111'/%3E%3C/svg%3E";
 
-function InstallCta({ onInstall }: { onInstall: () => void }) {
+function InstallCta({ onInstall, copy }: { onInstall: () => void; copy: GameCopy["install"] }) {
   return (
     <div className="install-cta">
       <span className="install-cta-emoji" aria-hidden>
@@ -110,14 +111,14 @@ function InstallCta({ onInstall }: { onInstall: () => void }) {
       </span>
       <span>
         <span className="install-cta-title" style={{ display: "block" }}>
-          Install GuessSong
+          {copy.title}
         </span>
         <span className="install-cta-desc" style={{ display: "block" }}>
-          Next time, share a playlist from Spotify straight into the game.
+          {copy.desc}
         </span>
       </span>
       <button className="install-cta-btn" onClick={onInstall}>
-        Install
+        {copy.button}
       </button>
     </div>
   );
@@ -174,7 +175,17 @@ export default function GamePage() {
    * comes back with the next track and a line never outlives its round.
    */
   const [lyric, setLyric] = useState<{ status: LyricStatus | "loading"; line: string | null } | null>(null);
-  const errorLocale = useErrorLocale();
+  const deviceLocale = useErrorLocale();
+  /**
+   * The page's language is the game payload's (`gameLocaleFor` on the setup
+   * page that started it), read with the payload — the `/order` rule. English
+   * until then, and for every payload without the field.
+   */
+  const [pageLocale, setPageLocale] = useState<OrderLocale>("en");
+  const copy = GAME_COPY[pageLocale];
+  const shared = ORDER_COPY[pageLocale];
+  // Errors follow a translated game, and the device otherwise, as they always have.
+  const errorLocale = pageLocale === "en" ? deviceLocale : pageLocale;
   /** Known-silent tracks taken out of the queue — lib/track-queue.ts. */
   const [silentSkipped, setSilentSkipped] = useState(0);
   /**
@@ -321,20 +332,20 @@ export default function GamePage() {
     return (
       <div className="clip-controls">
         <button className="btn-primary" onClick={reveal}>
-          Reveal Answer →
+          {copy.reveal}
         </button>
         <div className="clip-secondary">
           {audioPlaying ? (
             <button className="btn-ghost compact" onClick={holdClip}>
-              Stop
+              {copy.stop}
             </button>
           ) : (
             <button className="btn-ghost compact" onClick={resumeClip}>
-              Resume
+              {copy.resume}
             </button>
           )}
           <button className="btn-ghost compact" onClick={replayClip}>
-            Replay
+            {copy.replay}
           </button>
           {currentTrack?.albumImageUrl && (
             <button
@@ -342,7 +353,7 @@ export default function GamePage() {
               onClick={() => setAlbumHintShown(true)}
               disabled={albumHintShown}
             >
-              {albumHintShown ? "Album Art Shown" : "Show Album Art Hint"}
+              {albumHintShown ? copy.albumShown : copy.albumHint}
             </button>
           )}
         </div>
@@ -370,15 +381,15 @@ export default function GamePage() {
     return (
       <div className={`btn-row${canRetry ? " with-retry" : ""}`}>
         <button className={lyricLeads ? "btn-ghost lead" : "btn-primary"} onClick={reveal}>
-          Reveal Answer →
+          {copy.reveal}
         </button>
         {canRetry && (
           <button className="btn-ghost" onClick={playClip}>
-            {CLIP_COPY.retry}
+            {copy.clip.retry}
           </button>
         )}
         <button className="btn-ghost" onClick={nextTrack}>
-          Skip Track
+          {copy.skip}
         </button>
       </div>
     );
@@ -408,6 +419,7 @@ export default function GamePage() {
     // game that will never press Play — the one cost that mode exists to
     // avoid. `replace`, so Back does not land on this page again.
     if (data.mode === "order") { router.replace("/order"); return; }
+    setPageLocale(orderLocaleOf(data.locale));
     setTracks(data.tracks);
     setPool(data.tracks);
     // The start on `/` bumped the count before it navigated here, so the
@@ -1050,7 +1062,7 @@ export default function GamePage() {
     if (lyric?.status === "found" && lyric.line) {
       return (
         <p className="lyric-line" role="status">
-          “{lyric.line}”
+          {copy.lyricQuote(lyric.line)}
         </p>
       );
     }
@@ -1069,7 +1081,7 @@ export default function GamePage() {
           onClick={readLyric}
           disabled={loading}
         >
-          {loading ? "Finding a line…" : "Read a lyric instead"}
+          {loading ? copy.lyricFinding : copy.lyricRead}
         </button>
       </div>
     );
@@ -1334,7 +1346,7 @@ export default function GamePage() {
     drawCardHeader(ctx, {
       width: W,
       kicker: "GUESS SONG",
-      title: "Final Scores",
+      title: shared.finalScores,
       subtitle: playlistName,
     });
 
@@ -1376,7 +1388,7 @@ export default function GamePage() {
       // pts label
       ctx.font = "11px sans-serif";
       ctx.fillStyle = "#444";
-      ctx.fillText("pts", W - 40, y + rowH / 2 + 10);
+      ctx.fillText(shared.pts, W - 40, y + rowH / 2 + 10);
     });
 
     const footerY = headerH + sortedPlayers.length * rowH + 20;
@@ -1418,7 +1430,7 @@ export default function GamePage() {
     drawCardHeader(ctx, {
       width: W,
       kicker: "GUESS SONG",
-      title: "Taste Card",
+      title: copy.taste.title,
       subtitle: playlistName,
     });
 
@@ -1428,7 +1440,7 @@ export default function GamePage() {
       ctx.fillStyle = "#1DB954";
       ctx.font = "bold 13px sans-serif";
       ctx.letterSpacing = "1px";
-      ctx.fillText("SHARED BANGERS", 40, y + 24);
+      ctx.fillText(copy.taste.shared, 40, y + 24);
       y += 40;
 
       sharedTracks.forEach((t) => {
@@ -1456,7 +1468,7 @@ export default function GamePage() {
       ctx.fillStyle = "#1DB954";
       ctx.font = "bold 13px sans-serif";
       ctx.letterSpacing = "1px";
-      ctx.fillText("AWARDS", 40, y + 24);
+      ctx.fillText(copy.taste.awards, 40, y + 24);
       y += 40;
     }
 
@@ -1464,11 +1476,11 @@ export default function GamePage() {
       ctx.font = "13px sans-serif";
       ctx.fillStyle = "#666666";
       ctx.letterSpacing = "0px";
-      ctx.fillText("MOST OBSCURE TASTE", 40, y + 16);
+      ctx.fillText(copy.taste.obscure, 40, y + 16);
       ctx.font = "700 24px sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        `${tasteCard.mostObscure.playerName} — ${Math.round(tasteCard.mostObscure.rate * 100)}% guessed`,
+        copy.taste.guessed(tasteCard.mostObscure.playerName, Math.round(tasteCard.mostObscure.rate * 100)),
         40,
         y + 46
       );
@@ -1478,11 +1490,11 @@ export default function GamePage() {
     if (tasteCard.mostMainstream) {
       ctx.font = "13px sans-serif";
       ctx.fillStyle = "#666666";
-      ctx.fillText("MOST MAINSTREAM", 40, y + 16);
+      ctx.fillText(copy.taste.mainstream, 40, y + 16);
       ctx.font = "700 24px sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        `${tasteCard.mostMainstream.playerName} — ${Math.round(tasteCard.mostMainstream.averagePopularity)} popularity`,
+        copy.taste.popularity(tasteCard.mostMainstream.playerName, Math.round(tasteCard.mostMainstream.averagePopularity)),
         40,
         y + 46
       );
@@ -1513,15 +1525,15 @@ export default function GamePage() {
   const teamGame = hasTeams(players);
   // Null on an empty history, so an abandoned or non-mixed game renders nothing
   // rather than a sentence made of zeroes.
-  const roundSummaryLine = describeRounds(summarizeRounds(roundHistory));
+  const roundSummaryLine = copy.roundSummary(summarizeRounds(roundHistory));
   const maxScore = sortedPlayers[0]?.score ?? 0;
-  const skippedLine = silentSkippedLine(silentSkipped);
+  const skippedLine = copy.skipped(silentSkipped);
   const onward = gameOverOnward(screen, players.length);
 
   if (tracks.length === 0) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#111", color: "#555", fontFamily: "Outfit, sans-serif" }}>
-        Loading…
+        {shared.loading}
       </div>
     );
   }
@@ -2401,11 +2413,11 @@ export default function GamePage() {
         onError={handleAudioError}
       />
 
-      <div className="game-layout">
+      <div className="game-layout" lang={orderLang(pageLocale)}>
         {/* TOP BAR */}
         <header className="top-bar">
           <div className="round-badge">
-            <span>Round</span>
+            <span>{shared.round}</span>
             <span className="round-num">
               {phase === "finished" ? tracks.length : currentIndex + 1}
             </span>
@@ -2419,7 +2431,7 @@ export default function GamePage() {
               games to a mis-tap. */}
           {phase !== "finished" && (
             <button className="end-game-btn" onClick={endGame}>
-              End Game
+              {shared.endGame}
             </button>
           )}
         </header>
@@ -2443,14 +2455,14 @@ export default function GamePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={showAlbumArt ? albumArt : ALBUM_PLACEHOLDER}
-                alt="Album art"
+                alt={copy.albumAlt}
                 className={`album-img${isRevealed ? " revealed" : showAlbumArt ? " blurred" : " blurred"}`}
                 draggable={false}
               />
               {/* Play button overlay */}
               {phase === "waiting" && !clipMiss && (
                 <div className="album-overlay">
-                  <button className="play-btn" onClick={playClip} aria-label="Play clip" disabled={previewLoading} style={previewLoading ? { opacity: 0.5, cursor: "not-allowed" } : {}}>
+                  <button className="play-btn" onClick={playClip} aria-label={copy.playAria} disabled={previewLoading} style={previewLoading ? { opacity: 0.5, cursor: "not-allowed" } : {}}>
                     {previewLoading ? (
                       <div style={{ width: "24px", height: "24px", border: "3px solid rgba(0,0,0,0.3)", borderTop: "3px solid #000", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
                     ) : (
@@ -2464,7 +2476,7 @@ export default function GamePage() {
               {phase === "waiting" && clipMiss && (
                 <div className="album-overlay" style={{ background: "rgba(0,0,0,0.75)", flexDirection: "column", gap: "8px" }}>
                   <p style={{ color: "#999", fontSize: "13px", textAlign: "center", padding: "0 16px" }}>
-                    {clipMiss === "unavailable" ? CLIP_COPY.unavailable : CLIP_COPY.absent}
+                    {clipMiss === "unavailable" ? copy.clip.unavailable : copy.clip.absent}
                   </p>
                 </div>
               )}
@@ -2511,6 +2523,9 @@ export default function GamePage() {
                 gamePhase={phase}
                 onControls={setBuzzerControls}
                 onBuzz={pauseClip}
+                copy={copy.host}
+                reconnectLabel={shared.room.reconnect}
+                locale={errorLocale}
                 onPlayersChange={mergeRoomPlayers}
                 onPeakPlayers={(n) => {
                   peakPhonesRef.current = n;
@@ -2524,7 +2539,7 @@ export default function GamePage() {
                 {previewLoading ? (
                   <div>
                     <p style={{ color: "#1DB954", fontSize: "13px", letterSpacing: "0.06em", marginBottom: "12px" }}>
-                      Finding audio…
+                      {copy.findingAudio}
                     </p>
                     {loadingSkipVisible && skipControls()}
                   </div>
@@ -2536,7 +2551,7 @@ export default function GamePage() {
                   </>
                 ) : playBlocked ? (
                   <p className="clip-note blocked" role="status">
-                    {CLIP_COPY.blockedPlay}
+                    {copy.clip.blockedPlay}
                   </p>
                 ) : (
                   <>
@@ -2544,14 +2559,14 @@ export default function GamePage() {
                       lyricBlock(false)
                     ) : (
                       <p style={{ color: "#555", fontSize: "13px", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                        Press Play to start the clip
+                        {copy.pressPlay}
                       </p>
                     )}
                     {skippedLine && <p className="clip-note">{skippedLine}</p>}
                     {lyric?.status === "found" ? (
                       <div className="btn-row">
                         <button className="btn-primary" onClick={reveal}>
-                          Reveal Answer →
+                          {copy.reveal}
                         </button>
                       </div>
                     ) : (
@@ -2565,7 +2580,7 @@ export default function GamePage() {
             {phase === "playing" && (
               <div>
                 <p className="listening-label" style={{ marginBottom: "12px" }}>
-                  {clipPaused ? "Paused — someone buzzed in" : "Listening…"}
+                  {clipPaused ? copy.paused : copy.listening}
                 </p>
                 {clipControls()}
               </div>
@@ -2574,14 +2589,14 @@ export default function GamePage() {
             {phase === "guessing" && (
               <div>
                 <p style={{ textAlign: "center", fontSize: "20px", fontWeight: 600, color: "#f0f0f0", marginBottom: "12px" }}>
-                  What&apos;s the song?
+                  {copy.whatSong}
                 </p>
                 {/* A refused Resume, Replay or repair lands here rather than
                     in "playing": the transport below it shows Resume, which
                     is the tap the line asks for. */}
                 {playBlocked && (
                   <p className="clip-note blocked" role="status" style={{ marginBottom: "12px" }}>
-                    {CLIP_COPY.blockedResume}
+                    {copy.clip.blockedResume}
                   </p>
                 )}
                 {clipControls()}
@@ -2600,9 +2615,7 @@ export default function GamePage() {
                   )}
                   {currentTrack?.contributors && currentTrack.contributors.length > 0 && (
                     <p style={{ fontSize: "13px", color: "#1DB954", marginTop: "8px", fontWeight: 500 }}>
-                      {currentTrack.contributors.length > 1
-                        ? `From ${currentTrack.contributors.join(" & ")}'s playlists!`
-                        : `From ${currentTrack.contributors[0]}'s playlist`}
+                      {copy.fromPlaylists(currentTrack.contributors)}
                     </p>
                   )}
                 </div>
@@ -2614,8 +2627,10 @@ export default function GamePage() {
                 {buzzerControls && buzzerControls.buzzes.length > 0 && !pointsAwarded ? (
                   <>
                     <p className="who-scored">
-                      {buzzerControls.buzzes[0].name} buzzed first —{" "}
-                      {(buzzerControls.buzzes[0].msSinceOpen / 1000).toFixed(2)}s
+                      {copy.buzzedFirst(
+                        buzzerControls.buzzes[0].name,
+                        (buzzerControls.buzzes[0].msSinceOpen / 1000).toFixed(2)
+                      )}
                     </p>
                     {/* Centred and content-sized, both of them. .btn-primary is
                         flex:1 by default, so next to a content-sized "Wrong" the
@@ -2633,7 +2648,7 @@ export default function GamePage() {
                           buzzerControls.correct();
                         }}
                       >
-                        Correct +3
+                        {copy.correct}
                       </button>
                       <button
                         className="btn-ghost"
@@ -2641,19 +2656,19 @@ export default function GamePage() {
                         style={{ flex: "0 0 auto" }}
                       >
                         {buzzerControls.buzzes.length > 1
-                          ? `Wrong → ${buzzerControls.buzzes[1].name}`
-                          : "Wrong"}
+                          ? copy.wrongNext(buzzerControls.buzzes[1].name)
+                          : copy.wrong}
                       </button>
                     </div>
                     {buzzerControls.buzzes.length > 1 && (
                       <p style={{ textAlign: "center", fontSize: "12px", color: "#666", marginBottom: "14px" }}>
-                        Queue: {buzzerControls.buzzes.slice(1).map((b) => b.name).join(" → ")}
+                        {copy.queue(buzzerControls.buzzes.slice(1).map((b) => b.name))}
                       </p>
                     )}
                   </>
                 ) : !pointsAwarded ? (
                   <>
-                    <p className="who-scored">Who guessed the song? (+3 pts)</p>
+                    <p className="who-scored">{copy.whoGuessed}</p>
                     <div className="player-picker" style={{ marginBottom: "14px" }}>
                       {players.map((p) => (
                         <button key={p.name} className="player-pick-btn" onClick={() => awardPoint(p.name)}>
@@ -2664,7 +2679,7 @@ export default function GamePage() {
                   </>
                 ) : (
                   <p style={{ textAlign: "center", color: "#1DB954", fontSize: "13px", marginBottom: "14px" }}>
-                    +3 pts → {roundWinner}
+                    {copy.songAwarded(roundWinner ?? "")}
                   </p>
                 )}
 
@@ -2676,7 +2691,7 @@ export default function GamePage() {
                     Track is what nobody-got-it looks like. */}
                 {currentTrack?.albumName && !oneAlbum && (
                   <div className="score-row-compact">
-                    <span className="score-row-label">Album +1</span>
+                    <span className="score-row-label">{copy.albumLabel}</span>
                     {!albumPointsAwarded ? (
                       players.map((p) => (
                         <button
@@ -2689,7 +2704,7 @@ export default function GamePage() {
                       ))
                     ) : (
                       <span className="score-row-done">
-                        +1 pt → {albumWinner}
+                        {copy.albumAwarded(albumWinner ?? "")}
                       </span>
                     )}
                   </div>
@@ -2701,7 +2716,7 @@ export default function GamePage() {
                 {/* may not recognize their own track any faster than anyone else. */}
                 {currentTrack?.contributors && currentTrack.contributors.length > 0 && (
                   <div className="score-row-compact">
-                    <span className="score-row-label">Whose playlist +2</span>
+                    <span className="score-row-label">{copy.sourceLabel}</span>
                     {!sourcePointsAwarded ? (
                       players.map((p) => (
                         <button
@@ -2714,14 +2729,14 @@ export default function GamePage() {
                       ))
                     ) : (
                       <span className="score-row-done">
-                        +2 pts → {sourceWinner}
+                        {copy.sourceAwarded(sourceWinner ?? "")}
                       </span>
                     )}
                   </div>
                 )}
 
                 <button className="btn-primary" onClick={nextTrack} style={{ flex: "none", display: "block", margin: "0 auto", minWidth: "180px", width: "fit-content" }}>
-                  {currentIndex + 1 >= tracks.length ? "See Final Scores →" : "Next Track →"}
+                  {currentIndex + 1 >= tracks.length ? shared.seeFinalScores : copy.nextTrack}
                 </button>
               </div>
             )}
@@ -2733,15 +2748,15 @@ export default function GamePage() {
               {/* Header */}
               <div className="finished-header">
                 <p style={{ fontSize: "11px", letterSpacing: "0.14em", textTransform: "uppercase", color: "#555", marginBottom: "4px" }}>
-                  Game Over
+                  {shared.gameOver}
                 </p>
-                <h1 className="finished-title">Final Scores</h1>
+                <h1 className="finished-title">{shared.finalScores}</h1>
                 <p style={{ color: "#444", fontSize: "13px" }}>{playlistName}</p>
               </div>
 
               {/* Winner hero — only shown when someone scored */}
               {teamGame ? (
-                <TeamGameOver players={players} />
+                <TeamGameOver players={players} locale={pageLocale} />
               ) : (
                 <>
                   {maxScore > 0 && sortedPlayers.length > 0 && (
@@ -2750,7 +2765,7 @@ export default function GamePage() {
                       <span className="winner-hero-name">{sortedPlayers[0].name}</span>
                       <div style={{ textAlign: "right" }}>
                         <div className="winner-hero-score">{sortedPlayers[0].score}</div>
-                        <div className="winner-hero-pts">pts</div>
+                        <div className="winner-hero-pts">{shared.pts}</div>
                       </div>
                     </div>
                   )}
@@ -2800,30 +2815,30 @@ export default function GamePage() {
                     flexShrink: 0,
                   }}
                 >
-                  {streakLine(streakResult, playlistName)}
+                  {streakLine(streakResult, playlistName, pageLocale)}
                 </p>
               )}
 
-              {installCta && <InstallCta onInstall={handleInstall} />}
+              {installCta && <InstallCta onInstall={handleInstall} copy={copy.install} />}
 
               {/* One primary — the thing everyone on this screen does next —
                   and the save/share actions as a quieter row under it, so
                   four same-sized buttons stop competing for the tap. */}
               <button className="btn-lg green" onClick={playAgain}>
-                Play Again →
+                {shared.playAgain}
               </button>
               <div className="finished-secondary">
                 <button className="btn-ghost compact" onClick={downloadResultImage}>
-                  Save Results
+                  {shared.saveResults}
                 </button>
                 {playlistSource === "mixed" && (
                   <button className="btn-ghost compact" onClick={downloadTasteCard}>
-                    Save Taste Card
+                    {copy.saveTaste}
                   </button>
                 )}
                 {playlistSource === "mixed" && (
                   <button className="btn-ghost compact" onClick={copyMixList}>
-                    {mixCopied ? "Copied ✓" : "Copy the Mix"}
+                    {mixCopied ? shared.mixCopied : shared.copyMix}
                   </button>
                 )}
               </div>
@@ -2837,7 +2852,7 @@ export default function GamePage() {
                   readOnly
                   value={mixFallback}
                   onFocus={(e) => e.currentTarget.select()}
-                  aria-label="The mixed playlist, ready to copy"
+                  aria-label={shared.mixAria}
                 />
               )}
 
@@ -2848,10 +2863,10 @@ export default function GamePage() {
                   is not rendered at all, because rendering is what reports
                   its impression. A desktop with a room of two or more gets
                   the link under the QR as well. lib/game-over.ts. */}
-              {onward.qr && <LoopQr />}
+              {onward.qr && <LoopQr caption={shared.qrCaption} />}
               {onward.mixedLink && (
                 <a className="next-game-link" href={MIXED_SETUP_HREF} onClick={openMixedSetup}>
-                  {MIXED_NEXT_GAME_LABEL}
+                  {shared.mixedNextGame}
                 </a>
               )}
             </div>
@@ -2860,10 +2875,10 @@ export default function GamePage() {
 
         {/* SIDEBAR SCOREBOARD */}
         <aside className="sidebar">
-          <div className="sidebar-header">Scoreboard</div>
+          <div className="sidebar-header">{shared.scoreboard}</div>
           <div className="score-list">
             {teamGame ? (
-              <TeamScoreList players={players} scorePulse={scorePulse} />
+              <TeamScoreList players={players} scorePulse={scorePulse} locale={pageLocale} />
             ) : (
               sortedPlayers.map((p, idx) => {
                 const isLeader = p.score === maxScore && maxScore > 0;

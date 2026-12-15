@@ -188,13 +188,13 @@ export function gridEmoji(grid: readonly boolean[]): string {
  * `#N k/5` stay identical so the two compare at a glance. The page's other
  * daily words are `ORDER_COPY[locale].daily` (lib/order-copy.ts).
  */
-export function dailyShareText(number: number, grid: readonly boolean[], locale: "en" | "pt" = "en"): string {
-  const name = locale === "pt" ? "Desafio" : "Daily";
+export function dailyShareText(number: number, grid: readonly boolean[], locale: "en" | "pt" | "zh" | "es" = "en"): string {
+  const name = locale === "pt" ? "Desafio" : locale === "zh" ? "今日挑戰" : locale === "es" ? "Reto" : "Daily";
   return `GuessSong ${name} #${number} ${gridEmoji(grid)} ${gridScore(grid)}/${grid.length}`;
 }
 
 /** What the clipboard gets: the line, a newline, the counting redirect's production URL. */
-export function dailyShareMessage(number: number, grid: readonly boolean[], locale: "en" | "pt" = "en"): string {
+export function dailyShareMessage(number: number, grid: readonly boolean[], locale: "en" | "pt" | "zh" | "es" = "en"): string {
   return `${dailyShareText(number, grid, locale)}\n${loopUrl("daily")}`;
 }
 

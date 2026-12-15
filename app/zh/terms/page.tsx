@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
-import { socialMetadata } from "@/lib/page-metadata";
+import { contentMetadata } from "@/lib/content-locale";
 import Link from "next/link";
 import { ArticleShell } from "@/components/article-shell";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { POLICY_LAST_UPDATED_ZH } from "@/lib/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = contentMetadata({
+  path: "/terms",
+  locale: "zh",
   title: "服務條款",
   description:
     "使用 GuessSong 即代表你接受的條款：這個遊戲是什麼、不是什麼、它和 Spotify／iTunes／Deezer 的關係，以及服務的限制。",
-  alternates: {
-    canonical: "/zh/terms",
-    languages: { en: "/terms", "zh-TW": "/zh/terms", "x-default": "/terms" },
-  },
-  ...socialMetadata({
-    path: "/zh/terms",
-    title: "服務條款 — GuessSong",
-    description:
-      "使用 GuessSong 即代表你接受的條款：這個遊戲是什麼、不是什麼、它和 Spotify／iTunes／Deezer 的關係，以及服務的限制。",
-    locale: "zh_TW",
-  }),
-};
+  cardTitle: "服務條款 — GuessSong",
+});
 
 export default function ZhTermsPage() {
   return (
@@ -136,7 +128,7 @@ export default function ZhTermsPage() {
         關於本條款的疑問，或針對本站內容的權利申訴：
         <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>。
         我們會盡快處理有依據的下架請求 —— 需要附上哪些資訊，請見
-        <Link href="/contact">聯絡頁面</Link>。
+        <Link href="/zh/contact">聯絡頁面</Link>。
       </p>
 
       <div className="article-cta">

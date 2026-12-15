@@ -22,12 +22,13 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 describe("/share/unsupported", () => {
   const page = read("app/share/unsupported/page.tsx");
   const table = page.match(/const COPY[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? "";
-  const tip = page.match(/Tip:[\s\S]*?<\/p>/)?.[0] ?? "";
+  const tip = page.match(/const TIP[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? "";
 
   it("has an entry to read", () => {
     expect(table).not.toBe("");
     for (const type of ["track", "unknown"]) {
-      expect(table, type).toMatch(new RegExp(`\\b${type}: \\{`));
+      // Once per language: en, zh, pt, es.
+      expect(table.match(new RegExp(`\\b${type}: \\{`, "g")) ?? [], type).toHaveLength(4);
     }
   });
 
@@ -61,7 +62,9 @@ describe("/share/unsupported", () => {
 
   it("says in the tip which playlists cannot be loaded", () => {
     expect(tip).toMatch(/public/i);
-    expect(tip).toMatch(/Spotify&apos;s own/);
+    expect(tip).toMatch(/Spotify's own/);
+    // One line per language the page renders in.
+    for (const locale of ["en", "zh", "pt"]) expect(tip, locale).toMatch(new RegExp(`\\b${locale}: "`));
   });
 });
 

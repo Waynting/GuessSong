@@ -284,7 +284,7 @@ describe("the game page wiring", () => {
     expect(retire).toContain("roundsRef.current.bump()");
     expect(retire).toContain("setLyric(null)");
     const block = fn("lyricBlock");
-    expect(block).toContain("“{lyric.line}”");
+    expect(block).toContain("{copy.lyricQuote(lyric.line)}");
     expect(block).toContain('"lyric_absent"');
     expect(block).toContain('"lyric_unavailable"');
     expect(block).toContain("errorMessage(");

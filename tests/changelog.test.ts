@@ -6,6 +6,7 @@ import {
   changeText,
   entryHeadline,
   formatChangelogDate,
+  CHANGELOG_TRANSLATIONS,
 } from "@/lib/changelog";
 import pkg from "@/package.json";
 
@@ -105,7 +106,7 @@ describe("CHANGELOG", () => {
   });
 
   it("localises every UI string in both languages", () => {
-    for (const locale of ["en", "zh"] as const) {
+    for (const locale of ["en", "zh", "pt", "es"] as const) {
       const ui = CHANGELOG_UI[locale];
       for (const [key, value] of Object.entries(ui)) {
         if (typeof value === "string") {
@@ -120,11 +121,34 @@ describe("CHANGELOG", () => {
     expect(CHANGELOG_UI.zh.trigger).not.toBe(CHANGELOG_UI.en.trigger);
   });
 
+  it("tells every release in Portuguese and Spanish too, change for change (2026-12-15)", () => {
+    for (const locale of ["pt", "es"] as const) {
+      const table = CHANGELOG_TRANSLATIONS[locale];
+      expect(Object.keys(table), locale).toEqual(CHANGELOG.map((e) => e.version));
+      for (const entry of CHANGELOG) {
+        const told = table[entry.version];
+        expect(told.headline.trim(), `${locale} ${entry.version}`).not.toBe("");
+        expect(told.headline, `${locale} ${entry.version}`).not.toBe(entry.headline);
+        expect(told.changes, `${locale} ${entry.version}`).toHaveLength(entry.changes.length);
+        expect(new Set(told.changes).size, `${locale} ${entry.version} repeats a line`).toBe(told.changes.length);
+        for (const [i, text] of told.changes.entries()) {
+          expect(text.trim(), `${locale} ${entry.version}[${i}]`).not.toBe("");
+          expect(text, `${locale} ${entry.version}[${i}] is still English`).not.toBe(entry.changes[i].text);
+          expect(text, `${locale} ${entry.version}[${i}] has markdown`).not.toMatch(/[`*]|\]\(/);
+        }
+      }
+    }
+    expect(formatChangelogDate("2026-12-09", "pt")).toBe("9 dez. 2026");
+    expect(formatChangelogDate("2026-12-09", "es")).toBe("9 dic 2026");
+  });
+
   it("picks text by locale", () => {
     const entry = CHANGELOG[0];
     const change = entry.changes[0];
-    expect(changeText(change, "en")).toBe(change.text);
-    expect(changeText(change, "zh")).toBe(change.textZh);
+    expect(changeText(entry, 0, "en")).toBe(change.text);
+    expect(changeText(entry, 0, "zh")).toBe(change.textZh);
+    expect(changeText(entry, 0, "pt")).toBe(CHANGELOG_TRANSLATIONS.pt[entry.version].changes[0]);
+    expect(entryHeadline(entry, "es")).toBe(CHANGELOG_TRANSLATIONS.es[entry.version].headline);
     expect(entryHeadline(entry, "en")).toBe(entry.headline);
     expect(entryHeadline(entry, "zh")).toBe(entry.headlineZh);
   });

@@ -15,8 +15,12 @@ import { ChangelogModal } from "@/components/changelog-modal";
  * `locale` swaps the labels and points the links at the `/zh` half of each
  * pair. It is not a translation layer: the Chinese strings are written for a
  * Chinese reader the same way `/zh` itself is, per the note in `lib/changelog.ts`.
+ *
+ * `pt` (2026-12-15) has labels and no pages of its own: the policy pages and
+ * the guides are not translated, so its links land where the English ones
+ * do, and "What's new" opens in English — `lib/changelog.ts` is en/zh.
  */
-export type FooterLocale = "en" | "zh";
+export type FooterLocale = "en" | "zh" | "pt" | "es";
 
 const GITHUB_URL = "https://github.com/Waynting/GuessSong";
 
@@ -40,13 +44,36 @@ const LINKS: Record<FooterLocale, FooterLink[]> = {
     { href: "/contact", label: "Contact" },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ],
+  // Before `zh` on purpose: tests/site-policy.test.ts reads the Chinese block
+  // from `zh: [` to the end of the table.
+  pt: [
+    { href: "/", label: "Jogar" },
+    { href: "/pt/about", label: "Como jogar" },
+    { href: "/quiz", label: "Quiz de Gosto" },
+    { href: "/pt/guides", label: "Guias" },
+    { href: "/pt/privacy", label: "Privacidade" },
+    { href: "/pt/terms", label: "Termos" },
+    { href: "/pt/contact", label: "Contato" },
+    { href: GITHUB_URL, label: "GitHub", external: true },
+  ],
+  es: [
+    { href: "/", label: "Jugar" },
+    { href: "/es/about", label: "Cómo se juega" },
+    { href: "/quiz", label: "Quiz de Gusto" },
+    { href: "/es/guides", label: "Guías" },
+    { href: "/es/privacy", label: "Privacidad" },
+    { href: "/es/terms", label: "Términos" },
+    { href: "/es/contact", label: "Contacto" },
+    { href: GITHUB_URL, label: "GitHub", external: true },
+  ],
   zh: [
     { href: "/zh", label: "開始遊戲" },
+    { href: "/zh/about", label: "怎麼玩" },
     { href: "/quiz", label: "品味鑒定" },
-    { href: "/guides", label: "遊戲指南" },
+    { href: "/zh/guides", label: "遊戲指南" },
     { href: "/zh/privacy", label: "隱私權政策" },
     { href: "/zh/terms", label: "服務條款" },
-    { href: "/contact", label: "聯絡我們" },
+    { href: "/zh/contact", label: "聯絡我們" },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ],
 };
@@ -56,6 +83,20 @@ const COPY: Record<FooterLocale, { report: string; tagline: string; alt: string;
     report: "Report a problem",
     tagline:
       "GuessSong is a free, open-source party game. It is not affiliated with, endorsed by, or connected to Spotify AB, Apple Inc. or Deezer.",
+    alt: "中文",
+    altHref: "/zh",
+  },
+  pt: {
+    report: "Relatar um problema",
+    tagline:
+      "GuessSong é um jogo de festa gratuito e de código aberto. Não é afiliado, endossado nem ligado à Spotify AB, à Apple Inc. ou à Deezer.",
+    alt: "中文",
+    altHref: "/zh",
+  },
+  es: {
+    report: "Reportar un problema",
+    tagline:
+      "GuessSong es un juego de fiesta gratuito y de código abierto. No está afiliado, respaldado ni vinculado con Spotify AB, Apple Inc. ni Deezer.",
     alt: "中文",
     altHref: "/zh",
   },
@@ -134,7 +175,7 @@ export function SiteFooter({ locale = "en" }: { locale?: FooterLocale }) {
         .site-footer-sep { color: #333; }
       `}</style>
 
-      <nav className="site-footer-nav" aria-label={locale === "zh" ? "頁尾導覽" : "Footer"}>
+      <nav className="site-footer-nav" aria-label={locale === "zh" ? "頁尾導覽" : locale === "pt" ? "Rodapé" : locale === "es" ? "Pie de página" : "Footer"}>
         {links.map((link) =>
           link.external ? (
             <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">

@@ -12,10 +12,14 @@ import {
   ogDescriptionFor,
   promptFor,
   quizCardCopy,
+  quizDocTitle,
   ownerClipboardText,
   ownerShareText,
   panelCaption,
   quizTitle,
+  formatQuizDate,
+  hintWord,
+  relativeTime,
   takerShareText,
   type QuizCopy,
 } from "@/lib/quiz-copy";
@@ -292,5 +296,78 @@ describe("a lyric quiz says so everywhere the duel's rule would be", () => {
     expect(lyricFallbackNote(copy, "lyric", "lyric")).toBeNull();
     expect(lyricFallbackNote(copy, "title", "title")).toBeNull();
     expect(lyricFallbackNote(copy, "title", null)).toBeNull();
+  });
+});
+
+describe("every quiz page's tab title follows the reader", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+  const pages = [
+    "app/quiz/quiz-create.tsx",
+    "app/q/[code]/quiz-client.tsx",
+    "app/q/[code]/board/page.tsx",
+    "app/q/mine/mine-client.tsx",
+  ];
+
+  it("sets document.title through quizDocTitle on all four client pages, never a hand-built suffix", () => {
+    for (const page of pages) {
+      const source = read(page);
+      expect(source, page).toMatch(/document\.title = quizDocTitle\(/);
+      expect(source, page).not.toMatch(/\| GuessSong`/);
+    }
+  });
+
+  it("spells the root layout's title template, so a client title matches a server one", () => {
+    expect(read("app/layout.tsx")).toContain('template: "%s | GuessSong"');
+    expect(quizDocTitle("x")).toBe("x | GuessSong");
+  });
+
+  it("keeps /quiz's English title the one the page is prerendered and ranked with", () => {
+    // The form rewrites the tab on mount; in English that must be a no-op.
+    expect(QUIZ_COPY.en.createDocTitle).toBe("Spotify Playlist Quiz: Who Knows Your Music Taste?");
+    expect(read("app/quiz/page.tsx")).toMatch(/title: QUIZ_COPY\.en\.createDocTitle/);
+    expect(read("app/q/mine/page.tsx")).toMatch(/title: QUIZ_COPY\.en\.mineTitle/);
+  });
+
+  it("has a Chinese tab title for the create page that is not the English one", () => {
+    expect(QUIZ_COPY.zh.createDocTitle).not.toBe(QUIZ_COPY.en.createDocTitle);
+    expect(QUIZ_COPY.zh.createDocTitle).toMatch(/[\u4e00-\u9fff]/);
+  });
+});
+
+describe("the quiz in Portuguese", () => {
+  it("has its own plural, date and relative time rather than the English ones", () => {
+    expect(hintWord("pt", 1)).toBe("dica");
+    expect(hintWord("pt", 2)).toBe("dicas");
+    const now = 1_800_000_000_000;
+    expect(relativeTime(now - 10_000, "pt", now)).toBe("agora mesmo");
+    expect(relativeTime(now - 5 * 60_000, "pt", now)).toBe("há 5 min");
+    expect(relativeTime(now - 3 * 3_600_000, "pt", now)).toBe("há 3 h");
+    expect(relativeTime(now - 2 * 86_400_000, "pt", now)).toBe("há 2 d");
+    expect(formatQuizDate(now, "pt")).not.toBe(formatQuizDate(now, "en"));
+  });
+
+  it("reads grammatically with one hint as with several — no fixed plural beside the count", () => {
+    expect(fillCopy(QUIZ_COPY.pt.hintsUsedLine, { hints: 1, hintWord: hintWord("pt", 1) })).toBe("Usou 1 dica");
+    expect(fillCopy(QUIZ_COPY.pt.hintsUsedLine, { hints: 2, hintWord: hintWord("pt", 2) })).toBe("Usou 2 dicas");
+  });
+
+  it("is a language a quiz can be stored and unfurled in, and an unknown one still reads English", async () => {
+    const { SITE_LOCALES, siteLocale } = await import("@/lib/error-messages");
+    expect([...SITE_LOCALES]).toEqual(["en", "zh", "pt", "es"]);
+    expect(siteLocale("pt")).toBe("pt");
+    expect(siteLocale("es")).toBe("es");
+    expect(siteLocale("zh")).toBe("zh");
+    expect(siteLocale("fr")).toBe("en");
+    expect(siteLocale(undefined)).toBe("en");
+    expect(quizCardCopy({ locale: "pt", ownerName: "Ana", playlistName: "x", questionCount: 10 }).title).toBe(
+      "Você conhece mesmo o gosto musical de Ana?"
+    );
+  });
+
+  it("translates the explainer under the form, step for step", async () => {
+    const { QUIZ_ABOUT } = await import("@/lib/quiz-about");
+    expect(QUIZ_ABOUT.pt.steps).toHaveLength(QUIZ_ABOUT.en.steps.length);
+    expect(QUIZ_ABOUT.pt.faqs).toHaveLength(QUIZ_ABOUT.en.faqs.length);
+    expect(QUIZ_ABOUT.pt.howTitle).not.toBe(QUIZ_ABOUT.en.howTitle);
   });
 });

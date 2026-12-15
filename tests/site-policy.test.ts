@@ -14,6 +14,8 @@ import { join, resolve } from "node:path";
  * that does not have one. Nothing else in the suite would notice.
  */
 
+import { CONTENT_LOCALES, contentMetadata, localePath } from "@/lib/content-locale";
+
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 const POLICY_PAGES = [
@@ -22,6 +24,8 @@ const POLICY_PAGES = [
   "app/contact/page.tsx",
   "app/zh/privacy/page.tsx",
   "app/zh/terms/page.tsx",
+  "app/zh/contact/page.tsx",
+  ...["pt", "es"].flatMap((l) => [`app/${l}/privacy/page.tsx`, `app/${l}/terms/page.tsx`, `app/${l}/contact/page.tsx`]),
 ];
 
 describe("policy pages", () => {
@@ -37,32 +41,35 @@ describe("policy pages", () => {
     for (const page of POLICY_PAGES) {
       const source = read(page);
       expect(source, `${page} has no metadata export`).toContain("export const metadata");
-      expect(source, `${page} declares no canonical`).toContain("canonical");
+      // The canonical and the alternates come from `contentMetadata`, with the
+      // page's own language and the English path.
+      const [, locale = "en", name] = page.match(/^app\/(?:(zh|pt|es)\/)?(\w+)\/page\.tsx$/) ?? [];
+      expect(source, `${page} does not go through contentMetadata`).toMatch(
+        new RegExp(`contentMetadata\\(\\{\\s*path: "/${name}",\\s*locale: "${locale}",`)
+      );
     }
   });
 
-  it("declares each language pair on both sides, with the same three tags", () => {
+  it("declares the whole language cluster on every page, identically", () => {
     // A one-sided hreflang is a weaker signal than none, the same rule
-    // app/sitemap.ts follows. The first version of this test only checked that
-    // the word "languages" appeared, which is why all four pages shipped with
-    // en and zh-TW but no x-default and nothing noticed.
-    for (const [en, zh] of [
-      ["app/privacy/page.tsx", "app/zh/privacy/page.tsx"],
-      ["app/terms/page.tsx", "app/zh/terms/page.tsx"],
-    ]) {
-      for (const page of [en, zh]) {
-        const source = read(page);
-        const block = source.match(/languages: \{[^}]*\}/)?.[0];
-        expect(block, `${page} declares no language alternates`).toBeDefined();
-        for (const tag of ["en:", '"zh-TW":', '"x-default":']) {
-          expect(block, `${page} is missing ${tag} in its language alternates`).toContain(tag);
-        }
+    // app/sitemap.ts follows. The pages used to type their `languages` block
+    // out by hand and shipped without an x-default; now every page's set is
+    // `languageAlternates`, so the property is the function's.
+    for (const path of ["/privacy", "/terms", "/contact", "/about", "/guides"]) {
+      const sets = CONTENT_LOCALES.map((locale) =>
+        contentMetadata({ path, locale, title: "t", description: "d" }).alternates
+      );
+      for (const [i, locale] of CONTENT_LOCALES.entries()) {
+        expect(sets[i]?.canonical, `${path} ${locale}`).toBe(localePath(path, locale));
+        expect(sets[i]?.languages).toEqual(sets[0]?.languages);
       }
-      // Both halves must name the same URLs, not just the same tags.
-      expect(
-        read(en).match(/languages: \{[^}]*\}/)?.[0],
-        `${en} and ${zh} declare different alternates`
-      ).toBe(read(zh).match(/languages: \{[^}]*\}/)?.[0]);
+      expect(sets[0]?.languages).toEqual({
+        en: path,
+        "zh-TW": `/zh${path}`,
+        "pt-BR": `/pt${path}`,
+        es: `/es${path}`,
+        "x-default": path,
+      });
     }
   });
 });
@@ -145,7 +152,7 @@ describe("site footer", () => {
   const footer = read("components/site-footer.tsx");
 
   it("links to the policy pages in both locales", () => {
-    for (const href of ["/privacy", "/terms", "/contact", "/zh/privacy", "/zh/terms"]) {
+    for (const href of ["/privacy", "/terms", "/contact", ...["zh", "pt", "es"].flatMap((l) => [`/${l}/privacy`, `/${l}/terms`, `/${l}/contact`, `/${l}/about`, `/${l}/guides`])]) {
       expect(footer, `footer does not link to ${href}`).toContain(`"${href}"`);
     }
   });
@@ -159,7 +166,7 @@ describe("site footer", () => {
     // whole point of the shared one is that a page cannot lose the policy links
     // by being edited on its own.
     // /quiz draws it from its explainer, which knows the device's language.
-    for (const page of ["app/setup-page.tsx", "app/about/page.tsx", "app/zh/page.tsx", "app/quiz/quiz-about.tsx"]) {
+    for (const page of ["app/setup-page.tsx", "app/about/about-page.tsx", "app/guides/guides-index.tsx", "app/zh/page.tsx", "app/quiz/quiz-about.tsx"]) {
       expect(read(page), `${page} does not render SiteFooter`).toContain("SiteFooter");
     }
     expect(read("app/quiz/page.tsx")).toContain("<QuizAboutAndFooter />");

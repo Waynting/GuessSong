@@ -21,9 +21,15 @@ import { trackEvent } from "@/lib/analytics";
 import type { BuzzEntry, ServerMessage } from "@/lib/buzzer-protocol";
 import { floorKey, hostOpenWasLost, stateMissedBuzz } from "@/lib/buzzer-round";
 import { buzzerErrorMessage } from "@/lib/error-messages";
-import { useErrorLocale } from "@/lib/use-error-locale";
+import type { ErrorLocale } from "@/lib/error-messages";
+import type { GameCopy } from "@/lib/game-copy";
 
 export interface BuzzerHostPanelProps {
+  /** The game's language (`GAME_COPY[locale].host`), from the page. */
+  copy: GameCopy["host"];
+  reconnectLabel: string;
+  /** The language a refusal is rendered in: the game's, or the device's for an English game. */
+  locale: ErrorLocale;
   roomCode: string;
   hostToken: string;
   /** What the host is called in the room, so they can buzz and be scored. */
@@ -72,6 +78,9 @@ export function BuzzerHostPanel({
   onPeakPlayers,
   onControls,
   onBuzz,
+  copy,
+  reconnectLabel,
+  locale,
 }: BuzzerHostPanelProps) {
   const [qr, setQr] = useState<string | null>(null);
   const [showJoin, setShowJoin] = useState(true);
@@ -135,7 +144,6 @@ export function BuzzerHostPanel({
     });
   hostOpenRef.current = hostOpen;
   if (snapshot) floorRef.current = floorKey(snapshot);
-  const locale = useErrorLocale();
 
   useEffect(() => {
     QRCode.toDataURL(joinUrl, { margin: 1, width: 220 })
@@ -223,7 +231,7 @@ export function BuzzerHostPanel({
         {/* min-w-0 / shrink-0: the error line below is a sentence, and
             without them it pushed the toggle onto two lines at phone width. */}
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-widest text-[#888]">Room</p>
+          <p className="text-xs uppercase tracking-widest text-[#888]">{copy.room}</p>
           <p className="text-2xl font-bold tracking-[0.2em] text-[#1DB954]">{roomCode}</p>
           {/* The hook's error used to go unread here, so a refused host join
               — the room expired, the name clashing after a reload, a Worker
@@ -239,14 +247,14 @@ export function BuzzerHostPanel({
                   host's way to try now, without the reload that is round
                   one with the scores wiped. */}
               <button type="button" onClick={reconnect} className="underline text-[#f0f0f0] active:text-[#bbb]">
-                Reconnect
+                {reconnectLabel}
               </button>
             </p>
           ) : (
             <p className="mt-1 text-xs text-[#888]">
               {connected
-                ? `${(snapshot?.players ?? []).filter((p) => p.connected).length} connected`
-                : "Connecting…"}
+                ? copy.connected((snapshot?.players ?? []).filter((p) => p.connected).length)
+                : copy.connecting}
             </p>
           )}
         </div>
@@ -255,14 +263,14 @@ export function BuzzerHostPanel({
           onClick={() => setShowJoin((v) => !v)}
           className="shrink-0 rounded-xl bg-[#222] px-3 py-1.5 text-xs text-[#bbb] active:bg-[#333]"
         >
-          {showJoin ? "Hide QR" : "Show QR"}
+          {showJoin ? copy.hideQr : copy.showQr}
         </button>
       </div>
 
       {showJoin && qr && (
         <div className="mt-3 flex flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- client-generated data: URI */}
-          <img src={qr} alt={`QR code to join room ${roomCode}`} className="h-32 w-32 rounded-xl bg-white p-1" />
+          <img src={qr} alt={copy.qrAlt(roomCode)} className="h-32 w-32 rounded-xl bg-white p-1" />
           <p className="mt-2 break-all text-center text-[10px] text-[#555]">{joinUrl}</p>
         </div>
       )}
@@ -280,10 +288,10 @@ export function BuzzerHostPanel({
         }}
       >
         {hostBuzzed
-          ? `You buzzed — #${buzzes.find((b) => b.name === hostName)?.order}`
+          ? copy.youBuzzed(buzzes.find((b) => b.name === hostName)?.order)
           : phase === "idle"
-          ? "Your buzzer (space)"
-          : "BUZZ — space"}
+          ? copy.yourBuzzer
+          : copy.buzz}
       </button>
 
       <div className="mt-3 min-h-[3.5rem] rounded-xl bg-[#111] p-3">
@@ -292,12 +300,12 @@ export function BuzzerHostPanel({
             <p className="text-2xl font-bold text-[#1DB954]">{current.name}</p>
             <p className="text-xs text-[#888]">
               {(current.msSinceOpen / 1000).toFixed(2)}s
-              {buzzes.length > 1 && ` · ${buzzes.length - 1} more in the queue`}
+              {buzzes.length > 1 && copy.moreInQueue(buzzes.length - 1)}
             </p>
           </>
         ) : (
           <p className="text-sm text-[#666]">
-            {phase === "open" ? "Open — nobody has buzzed yet" : "Waiting for the next clip"}
+            {phase === "open" ? copy.open : copy.waiting}
           </p>
         )}
       </div>

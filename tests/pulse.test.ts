@@ -179,8 +179,14 @@ describe("parsePulse — the setup page's language (2026-11-17)", () => {
       hostGameIndex: 1,
       locale: "pt",
     });
-    // `host_locale:${value}` is a key; only the Portuguese page sends one.
-    for (const bad of ["en", "zh", "pt-BR", "PT", "", "__proto__", 1, null, {}, ["pt"]]) {
+    // Chinese since 2026-12-15, from `/zh/play`.
+    expect(parsePulse({ kind: "game_started", hostGameIndex: 1, locale: "zh" })).toEqual({
+      kind: "game_started",
+      hostGameIndex: 1,
+      locale: "zh",
+    });
+    // `host_locale:${value}` is a key; only a translated setup page sends one.
+    for (const bad of ["en", "zh-TW", "pt-BR", "PT", "", "__proto__", 1, null, {}, ["pt"]]) {
       const parsed = parsePulse({ kind: "game_started", hostGameIndex: 1, locale: bad });
       expect(parsed, String(bad)).toEqual({ kind: "game_started", hostGameIndex: 1 });
       expect(parsed && "locale" in parsed, String(bad)).toBe(false);

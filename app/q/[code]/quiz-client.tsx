@@ -142,6 +142,7 @@ import {
   introBodyFor,
   ownerShareText,
   promptFor,
+  quizDocTitle,
   quizTitle,
   takerShareText,
   type QuizCopy,
@@ -559,6 +560,15 @@ export function QuizClient({ code }: { code: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The tab reads in the reader's language once the quiz is in hand. The
+  // metadata's title is the owner's (`generateMetadata` has no device to ask,
+  // and the card in the chat is the owner's sentence), which left a Chinese
+  // taker of an English owner's quiz with an English tab over a Chinese page.
+  useEffect(() => {
+    if (!view) return;
+    document.title = quizDocTitle(quizTitle(copy, view.ownerName));
+  }, [view, copy]);
 
   // Unmount is a round ending too: a check still in flight must not come
   // back and schedule an advance — or, on the last question, a submit — for

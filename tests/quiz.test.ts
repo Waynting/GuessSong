@@ -1292,6 +1292,23 @@ describe("QUIZ_COPY", () => {
     }
   });
 
+  it("carries the same placeholders in Portuguese, and no sentence left in English", () => {
+    for (const key of keys) {
+      const en = QUIZ_COPY.en[key];
+      const pt = QUIZ_COPY.pt[key];
+      expect(typeof pt, key).toBe(typeof en);
+      if (typeof en === "string" && typeof pt === "string") {
+        expect(placeholders(pt), key).toEqual(placeholders(en));
+        // Two or more English words in a row is a sentence nobody translated.
+        if (/[A-Za-z]{2,} [A-Za-z]{2,}/.test(en.replace(/\{\w+\}/g, ""))) expect(pt, key).not.toBe(en);
+      }
+    }
+    expect(Object.keys(QUIZ_COPY.pt.verdicts).sort()).toEqual(Object.keys(QUIZ_COPY.en.verdicts).sort());
+    for (const [verdict, label] of Object.entries(QUIZ_COPY.pt.verdicts)) {
+      expect(label, verdict).not.toBe(QUIZ_COPY.en.verdicts[verdict as keyof typeof QUIZ_COPY.en.verdicts]);
+    }
+  });
+
   it("keeps the Chinese half free of English words", () => {
     for (const key of keys) {
       const zh = QUIZ_COPY.zh[key];

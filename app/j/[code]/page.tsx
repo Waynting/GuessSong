@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { apiError, describeError, errorMessage } from "@/lib/error-messages";
+import { apiError, describeError, errorMessage, siteLocale } from "@/lib/error-messages";
+import { JOIN_COPY, fillJoin, tracksReceived } from "@/lib/join-copy";
 import { useErrorLocale } from "@/lib/use-error-locale";
 import { usePlaylistLinkCheck } from "@/lib/use-playlist-link";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export default function JoinRoomPage() {
   // Whoever scanned this QR never chose a language on this site — this page is
   // usually their first and only one — so their phone decides.
   const locale = useErrorLocale();
+  const copy = JOIN_COPY[siteLocale(locale)];
 
   // The same reading the server makes (lib/spotify-link.ts), so a link it
   // would load can always be sent. This page is the one loop surface that
@@ -91,14 +93,12 @@ export default function JoinRoomPage() {
       <main className="min-h-screen flex items-center justify-center p-6 bg-background text-foreground">
         <Card className="w-full max-w-sm text-center">
           <CardHeader>
-            <CardTitle className="text-[#1DB954]">✓ You&apos;re in!</CardTitle>
-            <CardDescription>
-              Received {trackCount} track{trackCount === 1 ? "" : "s"} from your playlist.
-            </CardDescription>
+            <CardTitle className="text-[#1DB954]">{copy.doneTitle}</CardTitle>
+            <CardDescription>{tracksReceived(copy, trackCount)}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              You can close this page — the host starts the game once everyone&apos;s in.
+              {copy.doneClose}
             </p>
             {/* This screen used to end here. It is the one moment on this page
                 where the player has finished the task, has nothing left to do,
@@ -115,24 +115,22 @@ export default function JoinRoomPage() {
     <main className="min-h-screen flex items-center justify-center p-6 bg-background text-foreground">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Join Room {code}</CardTitle>
-          <CardDescription>
-            Add your Spotify playlist — no one else will see it until the game starts.
-          </CardDescription>
+          <CardTitle>{fillJoin(copy.joinTitle, { code })}</CardTitle>
+          <CardDescription>{copy.joinLead}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">Your Name</Label>
+            <Label htmlFor="name">{copy.nameLabel}</Label>
             <Input
               id="name"
-              placeholder="Player name"
+              placeholder={copy.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={24}
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="playlist">Your Spotify Playlist</Label>
+            <Label htmlFor="playlist">{copy.playlistLabel}</Label>
             <Input
               id="playlist"
               type="url"
@@ -151,7 +149,7 @@ export default function JoinRoomPage() {
             )}
           </div>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
-            {status === "loading" ? "Submitting..." : "Submit Playlist"}
+            {status === "loading" ? copy.submitting : copy.submit}
           </Button>
           {/* The last refusal was about a link that is no longer in the field
               once the field has a problem of its own; two sentences about

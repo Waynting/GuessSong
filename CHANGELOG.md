@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The site in four languages: English, Traditional Chinese, Brazilian
+  Portuguese and Spanish.** Every copy table in `lib/` carries all four, typed
+  so a missing line does not compile:
+  - **Quiz** (`QUIZ_COPY`, `QUIZ_ABOUT`): `pt` and `es` beside en/zh, with
+    their own plurals, dates and relative times. `SITE_LOCALES` is the closed
+    set a quiz can be stored in, and `siteLocale()` is a guard over it.
+  - **Join pages** — new `lib/join-copy.ts` for `/j/[code]`, `/buzz/[code]`,
+    the phone's buzzer and its order round, by the phone's language.
+    `describeBuzzer` takes the copy.
+  - **Setup page**: `/zh/play` and `/es` beside `/pt`, served at `/` by
+    `middleware.ts` on the top Accept-Language (rewrite, `noindex`, canonical
+    `/`). `/zh` stays the natively written landing page.
+    `host_locale:<pt|zh|es>` counts the games each hosts.
+  - **Game pages**: `/order` in zh and es; `/game` in all four through the new
+    `lib/game-copy.ts`, following the payload's `locale` like `/order`, with
+    the host's buzzer panel taking its words from the page.
+  - Errors (`ERROR_MESSAGES.es`, 92 codes), playlist help, the site notice,
+    the crash screen, the footer, the loop labels, `/share/unsupported`, and
+    the challenge, music-age, streak, daily and leftover lines.
+  - `en` is byte-identical throughout. `tests/spanish.test.ts`,
+    `tests/game-copy.test.ts`, `tests/join-copy.test.ts`.
+
+- **The content pages in all four languages, each at its own address.**
+  `/about`, `/contact`, `/privacy`, `/terms`, `/guides` and the fourteen guides
+  now exist under `/zh`, `/pt` and `/es` (42 translated articles, 9 policy and
+  contact pages, 3 about pages, 3 indexes).
+  - `lib/content-locale.ts` derives every path, hreflang tag and cluster;
+    every content page's metadata goes through `contentMetadata`, and
+    `app/sitemap.ts`'s `languageCluster` builds from the same function.
+  - `/about` and the guides index became components over copy tables
+    (`lib/about-copy.ts`, `lib/guides-copy.ts`); `en` is what the pages said.
+  - Guide titles per language in `lib/guides-{zh,pt,es}.ts`, joined in the
+    server-only `lib/guides-i18n.ts` so the setup page's bundle stays at 193 kB.
+  - The setup page, the playlist help links, the quiz explainer and the
+    footers point at the reader's language, and no longer say "(in English)".
+- **"What's new" in Portuguese and Spanish** — `lib/changelog-pt.ts`,
+  `lib/changelog-es.ts`, every release change for change.
+- **The saved result image and the Taste Card follow the game's language.**
+
+### Known gaps
+
+- The pt and es text — and the zh guides — were machine-translated with no
+  native review. The policy pages in particular should be read before they
+  are relied on; the English ones remain the reference.
+- The contact pages in pt and es still say mail is read in English or Chinese.
+- `/zh` (the landing page) and the Chinese policy pages call the mode
+  混合歌單模式; the Chinese setup page and the new pages call it 每個人的歌單.
+- Video-call menu labels in the three translated video-call guides were
+  written from memory of those apps, not checked against them.
+- Not checked in production: that Vercel's edge keeps `Vary: Accept-Language`
+  for the `/zh/play` and `/es` twins (the existing note about `/pt` applies).
+
 ## [1.28.0] - 2026-12-09
 
 From the stats read of 2026-12-09: ~3,300 games a day, Spotify at 1,078

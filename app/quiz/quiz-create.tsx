@@ -9,7 +9,7 @@ import { apiError, describeError, errorMessage, shouldRememberRejection, siteLoc
 import { useErrorLocale } from "@/lib/use-error-locale";
 import dynamic from "next/dynamic";
 import { CheckIcon, SpotifyIcon } from "@/components/setup-chrome";
-import { QUIZ_COPY, fillCopy } from "@/lib/quiz-copy";
+import { QUIZ_COPY, fillCopy, quizDocTitle } from "@/lib/quiz-copy";
 import {
   listQuizTokens,
   quizUrl,
@@ -153,6 +153,14 @@ export function QuizCreate() {
    * either needs no explicit reset: the key simply stops matching.
    */
   const lastRejectedRef = useRef<{ key: string; message: string } | null>(null);
+
+  // The page's metadata is English — it is prerendered, and that is the title
+  // a crawler reads. A Chinese reader's tab follows the form's language, the
+  // way the board's and the dashboard's do; in English this writes the same
+  // string the server did.
+  useEffect(() => {
+    document.title = quizDocTitle(copy.createDocTitle);
+  }, [copy.createDocTitle]);
 
   useEffect(() => {
     setMounted(true);

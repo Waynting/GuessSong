@@ -99,8 +99,10 @@ describe("a refused play() cannot look like a playing clip", () => {
   });
 
   it("tells the host to tap again, from the copy in lib/", () => {
-    expect(body).toMatch(/\{CLIP_COPY\.blockedPlay\}/);
-    expect(body).toMatch(/\{CLIP_COPY\.blockedResume\}/);
+    // Through GAME_COPY since 2026-12-15, whose `en.clip` is CLIP_COPY itself.
+    expect(body).toMatch(/\{copy\.clip\.blockedPlay\}/);
+    expect(body).toMatch(/\{copy\.clip\.blockedResume\}/);
+    expect(read("lib/game-copy.ts")).toMatch(/clip: CLIP_COPY,/);
   });
 
   it("keeps playClip's two guards after its await, in their order", () => {
@@ -147,7 +149,7 @@ describe("retireRound is still the one teardown", () => {
 
 describe("unavailable is not absent on screen", () => {
   it("shows the song's sentence for one and ours for the other", () => {
-    expect(body).toMatch(/clipMiss === "unavailable" \? CLIP_COPY\.unavailable : CLIP_COPY\.absent/);
+    expect(body).toMatch(/clipMiss === "unavailable" \? copy\.clip\.unavailable : copy\.clip\.absent/);
     // And nowhere is the old sentence written into the page by hand.
     expect(body).not.toContain("No audio for this track");
   });
@@ -155,7 +157,7 @@ describe("unavailable is not absent on screen", () => {
   it("offers Retry for unavailable only, and sends it through playClip's round token", () => {
     const controls = member("skipControls");
     expect(controls).toMatch(/const canRetry = clipMiss === "unavailable" && !previewLoading;/);
-    expect(controls).toMatch(/\{canRetry && \([\s\S]*?onClick=\{playClip\}[\s\S]*?CLIP_COPY\.retry/);
+    expect(controls).toMatch(/\{canRetry && \([\s\S]*?onClick=\{playClip\}[\s\S]*?copy\.clip\.retry/);
     expect(member("playClip")).toMatch(/const stillThisRound = roundsRef\.current\.begin\(\);/);
   });
 
@@ -219,7 +221,8 @@ describe("known-silent upcoming tracks are skipped", () => {
   });
 
   it("says how many, once, under the Play prompt", () => {
-    expect(body).toMatch(/const skippedLine = silentSkippedLine\(silentSkipped\);/);
+    expect(body).toMatch(/const skippedLine = copy\.skipped\(silentSkipped\);/);
+    expect(read("lib/game-copy.ts")).toMatch(/skipped: \(dropped\) => silentSkippedLine\(dropped\),/);
     expect(body.match(/\{skippedLine && /g) ?? []).toHaveLength(1);
   });
 
@@ -306,7 +309,7 @@ describe("the Game Over screen", () => {
     // The impression is reported from an effect inside the component, so
     // hiding it with CSS would keep counting a surface nobody was shown.
     expect(body.match(/<LoopQr\b/g) ?? []).toHaveLength(1);
-    expect(body).toMatch(/\{onward\.qr && <LoopQr \/>\}/);
+    expect(body).toMatch(/\{onward\.qr && <LoopQr caption=\{shared\.qrCaption\} \/>\}/);
     // The rule takes the room's size: a desktop with two or more gets the
     // Mixed link under the QR, a host alone does not.
     expect(body).toMatch(/const onward = gameOverOnward\(screen, players\.length\);/);
@@ -318,7 +321,7 @@ describe("the Game Over screen", () => {
 
   it("gives the phone a link to Mixed Playlist Mode, from the constants in lib/", () => {
     expect(body).toMatch(
-      /\{onward\.mixedLink && \(\s*<a className="next-game-link" href=\{MIXED_SETUP_HREF\} onClick=\{openMixedSetup\}>\s*\{MIXED_NEXT_GAME_LABEL\}/
+      /\{onward\.mixedLink && \(\s*<a className="next-game-link" href=\{MIXED_SETUP_HREF\} onClick=\{openMixedSetup\}>\s*\{shared\.mixedNextGame\}/
     );
     expect(body).not.toContain("mode=mixed");
   });

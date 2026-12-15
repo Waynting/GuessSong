@@ -31,7 +31,7 @@ import { roomJobs, trackEvent } from "@/lib/analytics";
 import { DEFAULT_HOST_NAME } from "@/lib/game-session";
 import { apiError, buzzerErrorMessage, describeError, errorMessage } from "@/lib/error-messages";
 import { useErrorLocale } from "@/lib/use-error-locale";
-import { SETUP_COPY, type SetupLocale } from "@/lib/setup-copy";
+import { SETUP_COPY, forcedLocale, type SetupLocale } from "@/lib/setup-copy";
 import { usePlaylistLinkCheck } from "@/lib/use-playlist-link";
 import { readStored, writeStored } from "@/lib/host-session";
 import { canPollAgainAfter, pollIntervalMs, pollTickAction } from "@/lib/room-poll";
@@ -97,7 +97,7 @@ export function RoomPanel({
   // The device's language for errors, except on the Portuguese page, whose
   // reader is Portuguese whatever the device says.
   const deviceLocale = useErrorLocale();
-  const locale = pageLocale === "pt" ? "pt" : deviceLocale;
+  const locale = forcedLocale(pageLocale) ?? deviceLocale;
 
   useEffect(() => {
     // Guarded: a locked-down browser throws on the property access, and this

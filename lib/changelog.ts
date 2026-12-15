@@ -29,6 +29,8 @@
 export type { ChangelogLocale } from "./changelog-ui";
 export { CHANGELOG_UI } from "./changelog-ui";
 import type { ChangelogLocale } from "./changelog-ui";
+import { CHANGELOG_PT } from "./changelog-pt";
+import { CHANGELOG_ES } from "./changelog-es";
 
 export type { ChangeKind } from "./changelog-ui";
 import type { ChangeKind } from "./changelog-ui";
@@ -50,6 +52,16 @@ export interface ChangelogEntry {
   headline: string;
   headlineZh: string;
   changes: ChangelogChange[];
+}
+
+/**
+ * One release told in a third language: its headline and its changes, in the
+ * same order and number as the entry's own `changes`. Portuguese and Spanish
+ * live in `lib/changelog-pt.ts` / `lib/changelog-es.ts`, keyed by version.
+ */
+export interface ChangelogTranslation {
+  headline: string;
+  changes: string[];
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
@@ -1385,13 +1397,32 @@ export const CHANGELOG: ChangelogEntry[] = [
 /** The newest release. Used as the `version` on the `changelog_opened` event. */
 export const LATEST_VERSION = CHANGELOG[0].version;
 
-/** Pick a change's text for a locale. Keeps the ternary out of the JSX. */
-export function changeText(change: ChangelogChange, locale: ChangelogLocale): string {
-  return locale === "zh" ? change.textZh : change.text;
+/**
+ * Portuguese and Spanish, by version (2026-12-15). English and Chinese stay
+ * on the entries themselves; these two are separate files so a release is one
+ * block per language rather than four strings per line. `tests/changelog.test.ts`
+ * pins that every version is in both, with as many changes as the entry.
+ */
+export const CHANGELOG_TRANSLATIONS: Record<"pt" | "es", Record<string, ChangelogTranslation>> = {
+  pt: CHANGELOG_PT,
+  es: CHANGELOG_ES,
+};
+
+/**
+ * Pick a change's text for a locale. Keeps the ternary out of the JSX. A
+ * line missing from a translation reads in English rather than not at all.
+ */
+export function changeText(entry: ChangelogEntry, index: number, locale: ChangelogLocale): string {
+  const change = entry.changes[index];
+  if (locale === "zh") return change.textZh;
+  if (locale === "en") return change.text;
+  return CHANGELOG_TRANSLATIONS[locale][entry.version]?.changes[index] ?? change.text;
 }
 
 export function entryHeadline(entry: ChangelogEntry, locale: ChangelogLocale): string {
-  return locale === "zh" ? entry.headlineZh : entry.headline;
+  if (locale === "zh") return entry.headlineZh;
+  if (locale === "en") return entry.headline;
+  return CHANGELOG_TRANSLATIONS[locale][entry.version]?.headline ?? entry.headline;
 }
 
 /**
@@ -1406,6 +1437,13 @@ export function formatChangelogDate(iso: string, locale: ChangelogLocale = "en")
   const [year, month, day] = iso.split("-");
   if (locale === "zh") {
     return `${year} 年 ${Number(month)} 月 ${Number(day)} 日`;
+  }
+  if (locale === "pt" || locale === "es") {
+    const names =
+      locale === "pt"
+        ? ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."]
+        : ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+    return `${Number(day)} ${names[Number(month) - 1]} ${year}`;
   }
   const months = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",

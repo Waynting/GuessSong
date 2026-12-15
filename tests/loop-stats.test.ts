@@ -1449,7 +1449,7 @@ describe("how the playlist got into the field", () => {
     });
 
     it("refuses a key outside the closed set, and still counts the game", async () => {
-      for (const bad of ["en", "zh", "pt-BR", "", "__proto__", "a".repeat(500)]) {
+      for (const bad of ["en", "zh-TW", "pt-BR", "", "__proto__", "a".repeat(500)]) {
         kv.incrs = [];
         __resetLivenessForTests();
         await recordGameStart(1, { locale: bad as never });
@@ -1458,8 +1458,12 @@ describe("how the playlist got into the field", () => {
       }
     });
 
-    it("keys pt and nothing else", () => {
-      expect(Object.keys(keys.hostLocale)).toEqual(["pt"]);
+    it("keys pt and, since 2026-12-15, zh and es — and nothing else", async () => {
+      expect(Object.keys(keys.hostLocale)).toEqual(["pt", "zh", "es"]);
+      kv.incrs = [];
+      __resetLivenessForTests();
+      await recordGameStart(1, { locale: "zh" });
+      expect(localeKeys()).toEqual([keys.hostLocale.zh]);
       expect(keys.hostLocale.pt).toBe("loop:stats:2026-08-09:host_locale:pt");
     });
   });

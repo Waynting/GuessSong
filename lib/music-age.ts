@@ -72,9 +72,22 @@ export function musicAge(rounds: readonly MusicAgeRound[], now: Date = new Date(
  * 2000 on the full decade, because "the early '00s" and "the late '10s" read
  * as typos.
  */
-export function decadeLabel(year: number, locale: "en" | "pt" = "en"): string {
+export function decadeLabel(year: number, locale: "en" | "pt" | "zh" | "es" = "en"): string {
   const digit = ((year % 10) + 10) % 10;
   const decade = year - digit;
+  if (locale === "zh") {
+    // 「80 年代初期」/「90 年代中期」/「2010 年代後期」: two digits for the
+    // 1900s, as it is said; 1900–1909 keeps its four.
+    const part = digit <= 3 ? "初期" : digit <= 6 ? "中期" : "後期";
+    const name = decade < 2000 && decade > 1900 ? String(decade % 100).padStart(2, "0") : String(decade);
+    return `${name} 年代${part}`;
+  }
+  if (locale === "es") {
+    // "principios de los 80" / "mediados de los 90" / "finales de los 2010".
+    const part = digit <= 3 ? "principios" : digit <= 6 ? "mediados" : "finales";
+    const name = decade < 2000 && decade > 1900 ? String(decade % 100).padStart(2, "0") : String(decade);
+    return `${part} de los ${name}`;
+  }
   if (locale === "pt") {
     // "o começo dos anos 80" / "o meio dos anos 90" / "o fim dos anos 2010":
     // two digits for the 1900s, as Brazilians say it; "anos 00" would read
@@ -104,7 +117,43 @@ export interface MusicAgeCopy {
  * decade is derived from the year here rather than read from `age.decade`,
  * which `musicAge` writes in English.
  */
-export function musicAgeCopy(age: MusicAge, room: boolean, locale: "en" | "pt" = "en"): MusicAgeCopy {
+export function musicAgeCopy(age: MusicAge, room: boolean, locale: "en" | "pt" | "zh" | "es" = "en"): MusicAgeCopy {
+  if (locale === "es") {
+    const decade = decadeLabel(age.year, "es");
+    return room
+      ? {
+          headline: `Los oídos de esta sala viven en ${age.year}`,
+          line: `Por ahí de ${decade}, según las rondas que acertaron.`,
+          button: "Compartir nuestra edad musical",
+          copied: "Enlace copiado ✓",
+          shareText: `Nuestros oídos viven en ${age.year} (${decade}). ¿En qué año viven los tuyos?`,
+        }
+      : {
+          headline: `Tus oídos viven en ${age.year}`,
+          line: `Por ahí de ${decade}, según las rondas que acertaste.`,
+          button: "Compartir mi edad musical",
+          copied: "Enlace copiado ✓",
+          shareText: `Mis oídos viven en ${age.year} (${decade}). ¿En qué año viven los tuyos?`,
+        };
+  }
+  if (locale === "zh") {
+    const decade = decadeLabel(age.year, "zh");
+    return room
+      ? {
+          headline: `這個房間的耳朵活在 ${age.year} 年`,
+          line: `大概在 ${decade}，從你們答對的回合看出來的。`,
+          button: "分享我們的音樂年齡",
+          copied: "連結已複製 ✓",
+          shareText: `我們的耳朵活在 ${age.year} 年（${decade}）。你的耳朵活在哪一年？`,
+        }
+      : {
+          headline: `你的耳朵活在 ${age.year} 年`,
+          line: `大概在 ${decade}，從你答對的回合看出來的。`,
+          button: "分享我的音樂年齡",
+          copied: "連結已複製 ✓",
+          shareText: `我的耳朵活在 ${age.year} 年（${decade}）。你的耳朵活在哪一年？`,
+        };
+  }
   if (locale === "pt") {
     const decade = decadeLabel(age.year, "pt");
     // "em" + "o fim…" contracts to "no fim…".

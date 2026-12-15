@@ -138,6 +138,19 @@ export type LoopSurface = (typeof LOOP_SURFACES)[number];
 export const LOOP_CTA_LABEL = "Host your own game →";
 /** The quiet one: a line of text at the bottom of a player page. */
 export const LOOP_FOOTER_LABEL = "Made with GuessSong — host your own";
+/**
+ * The button and the footer line in the reader's language, for the pages
+ * that follow the phone rather than the host: both join pages. `en` is the
+ * two constants above, so there is still one English phrase. Each footer
+ * names the product exactly once — components/loop-cta.tsx bolds it by
+ * splitting on it.
+ */
+export const LOOP_LABELS: Record<"en" | "zh" | "pt" | "es", { cta: string; footer: string }> = {
+  en: { cta: LOOP_CTA_LABEL, footer: LOOP_FOOTER_LABEL },
+  zh: { cta: "自己開一局 →", footer: "用 GuessSong 玩的，你也可以開一局" },
+  pt: { cta: "Crie seu próprio jogo →", footer: "Feito com GuessSong — crie o seu" },
+  es: { cta: "Crea tu propio juego →", footer: "Hecho con GuessSong — crea el tuyo" },
+};
 /** Under the QR code on the Game Over screen. */
 export const LOOP_QR_CAPTION = "Scan to host your own game";
 

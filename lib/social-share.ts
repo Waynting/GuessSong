@@ -43,9 +43,10 @@ export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatform, string> = {
  * both, so the order never decides what can be reached, only what is first.
  */
 export function socialPlatformsFor(locale: ErrorLocale): readonly SocialPlatform[] {
-  return locale === "zh"
-    ? ["line", "threads", "facebook", "x", "whatsapp"]
-    : ["x", "whatsapp", "facebook", "threads", "line"];
+  if (locale === "zh") return ["line", "threads", "facebook", "x", "whatsapp"];
+  // WhatsApp is where a Brazilian group chat is.
+  if (locale === "pt" || locale === "es") return ["whatsapp", "facebook", "x", "threads", "line"];
+  return ["x", "whatsapp", "facebook", "threads", "line"];
 }
 
 /** `text` then `url`, for the platforms whose intent has one field for both. */

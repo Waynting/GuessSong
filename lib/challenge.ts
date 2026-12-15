@@ -255,20 +255,36 @@ export function challengeBanner(score: number, max: number): string {
  * them in Portuguese, the share text included — the friend is most likely in
  * the same chat, reading the same language.
  */
-export function challengeButtonLabel(score: number, answering: boolean, locale: "en" | "pt" = "en"): string {
+export function challengeButtonLabel(score: number, answering: boolean, locale: "en" | "pt" | "zh" | "es" = "en"): string {
+  if (locale === "zh") return answering ? `傳回去：來超過我的 ${score} 分` : `挑戰朋友：來超過我的 ${score} 分`;
+  if (locale === "es") return answering ? `Devuélvelo: supera mis ${score}` : `Reta a un amigo: supera mis ${score}`;
   if (locale === "pt") return answering ? `Mande de volta: supere meus ${score}` : `Desafie um amigo: supere meus ${score}`;
   return answering ? `Send it back: beat my ${score}` : `Challenge a friend: beat my ${score}`;
 }
 
-export function challengeShareText(score: number, max: number, locale: "en" | "pt" = "en"): string {
+export function challengeShareText(score: number, max: number, locale: "en" | "pt" | "zh" | "es" = "en"): string {
+  if (locale === "zh") {
+    return `我把這幾首歌照發行順序排，拿了 ${score}／${max} 分。同樣的歌，換你了，能超過我嗎？免費，不用裝 App。`;
+  }
+  if (locale === "es") {
+    return `Saqué ${score} de ${max} poniendo estas canciones en orden de lanzamiento. Las mismas canciones, te toca: ¿puedes superarlo? Gratis, sin app.`;
+  }
   if (locale === "pt") {
     return `Fiz ${score} de ${max} pondo estas músicas na ordem de lançamento. Mesmas músicas, sua vez — consegue superar? Grátis, sem app.`;
   }
   return `I got ${score} of ${max} putting these songs in release order. Same songs, your turn — can you beat it? Free, no app.`;
 }
 
-export function challengeResultLine(mine: number, theirs: number, locale: "en" | "pt" = "en"): string {
+export function challengeResultLine(mine: number, theirs: number, locale: "en" | "pt" | "zh" | "es" = "en"): string {
   const verdict = challengeVerdict(mine, theirs);
+  if (locale === "es") {
+    const tail = verdict === "won" ? "¡ganaste!" : verdict === "lost" ? "ganó tu amigo" : "empate";
+    return `Tú ${mine} · Tu amigo ${theirs} — ${tail}`;
+  }
+  if (locale === "zh") {
+    const tail = verdict === "won" ? "你贏了！" : verdict === "lost" ? "朋友贏了" : "平手";
+    return `你 ${mine} · 朋友 ${theirs}，${tail}`;
+  }
   if (locale === "pt") {
     const tail = verdict === "won" ? "você venceu!" : verdict === "lost" ? "seu amigo venceu" : "empate";
     return `Você ${mine} · Seu amigo ${theirs} — ${tail}`;

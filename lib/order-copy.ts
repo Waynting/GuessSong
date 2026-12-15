@@ -28,11 +28,11 @@
  *     (`orderLeftoverLine`), the music age (`musicAgeCopy`), the streak
  *     (`streakLine`), the challenge card's lines (`lib/challenge.ts`) — take
  *     the locale as an argument there and are not copied here.
- *   - The saved result image (`lib/result-image.ts`, `downloadResultImage`)
- *     stays English: it is a picture with the brand's own type on it, shared
- *     beyond the room, and its subtitle is pinned by a test.
- *   - The guess game page (`app/game/page.tsx`) stays English; this table is
- *     the order page's only.
+ *   - The saved result image (`downloadResultImage`) follows the game's
+ *     language since 2026-12-15: its title, subtitle and "pts" are this
+ *     table's. The brand and address in its footer are not words.
+ *   - The guess game page (`app/game/page.tsx`) has its own table,
+ *     `lib/game-copy.ts`, and reads this one for the lines both pages say.
  *
  * Pure and dependency-light: imported by the client page, its components and
  * the suite.
@@ -44,17 +44,17 @@ import { LOOP_QR_CAPTION } from "@/lib/loop-links";
 import { SETUP_COPY } from "@/lib/setup-copy";
 import { TEAM_NAMES, type TeamSide } from "@/lib/teams";
 
-export const ORDER_LOCALES = ["en", "pt"] as const;
+export const ORDER_LOCALES = ["en", "pt", "zh", "es"] as const;
 export type OrderLocale = (typeof ORDER_LOCALES)[number];
 
 /** The page's language for a payload's `locale`: absent (or anything else) is English. */
 export function orderLocaleOf(locale: GameLocale | undefined): OrderLocale {
-  return locale === "pt" ? "pt" : "en";
+  return locale === "pt" || locale === "zh" || locale === "es" ? locale : "en";
 }
 
 /** The `lang` attribute for the page's main container, or undefined for the document's own. */
 export function orderLang(locale: OrderLocale): string | undefined {
-  return locale === "pt" ? "pt-BR" : undefined;
+  return locale === "pt" ? "pt-BR" : locale === "zh" ? "zh-Hant-TW" : locale === "es" ? "es" : undefined;
 }
 
 export interface OrderCopy {
@@ -125,6 +125,8 @@ export interface OrderCopy {
   /** Game Over. */
   gameOver: string;
   finalScores: string;
+  /** The saved result image's subtitle. The image follows the game's language since 2026-12-15. */
+  resultSubtitle: (playlist: string) => string;
   pts: string;
   playAgain: string;
   saveResults: string;
@@ -227,6 +229,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "Game Over",
     finalScores: "Final Scores",
+    resultSubtitle: (playlist) => `Order by year · ${playlist}`,
     pts: "pts",
     playAgain: "Play Again →",
     saveResults: "Save Results",
@@ -323,6 +326,7 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
 
     gameOver: "Fim de jogo",
     finalScores: "Placar final",
+    resultSubtitle: (playlist) => `Ordem por ano · ${playlist}`,
     pts: "pts",
     playAgain: "Jogar de novo →",
     saveResults: "Salvar resultado",
@@ -355,6 +359,197 @@ export const ORDER_COPY: Record<OrderLocale, OrderCopy> = {
       copied: "Copiado ✓",
       tomorrow: "Amanhã tem mais cinco.",
       gridAria: (score, size) => `${score} de ${size} no lugar`,
+    },
+  },
+  /*
+   * Traditional Chinese (Taiwan), in the Chinese setup page's voice: the game
+   * is 「排順序」, a round is 「回合」, the oldest song 「最舊的那首」, the
+   * teams 「A 隊／B 隊」. Chinese runs shorter than English, so every
+   * one-line slot at 390px has room.
+   */
+  zh: {
+    loading: "讀取中…",
+
+    round: "回合",
+    endGame: "結束遊戲",
+
+    prompt: {
+      revealed: "由舊到新，這是正確順序",
+      phones: "每個人在自己的手機上排。在這裡移動一張，你的答案也算",
+      solo: "最舊的放最上面。拖曳卡片排好順序，再公布",
+      unsure: "不確定？直接公布也可以，用猜的也算。",
+    },
+
+    cardAria: (title, position, total) => `${title}，第 ${position} 張，共 ${total} 張。用方向鍵移動。`,
+    rankAria: (rank) => `第 ${rank} 名`,
+    cardLetterAria: (letter) => `卡片 ${letter}`,
+    fromPlaylists: (names) => `${names.join("、")} 的歌單`,
+    yours: (slot) => `你排第 ${slot}`,
+
+    room: {
+      reconnect: "重新連線",
+      connecting: (code) => `正在連線到房間 ${code}…`,
+      noPhones: (code) => `房間 ${code} · 還沒有手機加入`,
+      lockedIn: (code, locked, total) => `房間 ${code} · ${total} 支手機中有 ${locked} 支已鎖定`,
+    },
+
+    reveal: "公布年份 →",
+
+    phone: {
+      here: "（這裡）",
+      didntPlay: "沒有玩",
+      didntLock: "沒有鎖定",
+      fullOrder: (points) => `全部排對 +${points}`,
+      oldestRight: (points) => `最舊的對了 +${points}`,
+      noPoints: "沒有得分",
+    },
+
+    nextRound: "下一回合 →",
+    seeFinalScores: "看最終分數 →",
+
+    result: {
+      allRight: "每張卡片都在對的位置",
+      partial: (inPlace, total, oldest) => `${total} 張中有 ${inPlace} 張在對的位置 · 最舊的 ${oldest ? "✓" : "✗"}`,
+      untouched: "沒有動過卡片。下一回合拖曳卡片才能得分。",
+      awarded: (points, name) => `+${points} 分 → ${name}`,
+      fullOrderMissed: (points) => `全部排對 +${points}，這次沒中`,
+      whoCalled: (points) => `誰喊出了完整順序？（+${points} 分）`,
+      oldestLabel: (points) => `最舊的那首 +${points}`,
+      notThisTime: "這次沒中",
+      oldestAwarded: (points, name) => `+${points} 分 → ${name}`,
+    },
+
+    gameOver: "遊戲結束",
+    finalScores: "最終分數",
+    resultSubtitle: (playlist) => `依年份排序 · ${playlist}`,
+    pts: "分",
+    playAgain: "再玩一次 →",
+    saveResults: "儲存結果",
+    copyMix: "複製混合歌單",
+    mixCopied: "已複製 ✓",
+    mixAria: "混合歌單，可以直接複製",
+    mixedNextGame: "下一場：每個人帶自己的歌單 →",
+    qrCaption: "掃碼自己開一局",
+
+    scoreboard: "計分板",
+
+    teams: {
+      names: SETUP_COPY.zh.teams.names,
+      tie: "平手",
+      wins: (team) => `${team}獲勝`,
+      ptsEach: "分（每人）",
+      vs: (team, total) => `對 ${team} ${total}`,
+    },
+
+    challenge: {
+      againstBody: "和朋友那場一樣的歌、一樣的順序。",
+    },
+
+    daily: {
+      playlistName: (n) => `今日挑戰 #${n}`,
+      title: (n) => `今日挑戰 #${n}`,
+      scoreLine: (score, size) => `${score}/${size} 在對的位置`,
+      body: "今天每個人都是同樣的五首歌。把你的格子傳出去，不會爆雷，只有方塊。",
+      share: "分享我的格子",
+      copied: "已複製 ✓",
+      tomorrow: "明天有新的五首。",
+      gridAria: (score, size) => `${size} 張中有 ${score} 張在對的位置`,
+    },
+  },
+  /*
+   * Neutral Latin American Spanish, in the Spanish setup page's voice:
+   * "Ponlas en orden" is the game, "la más antigua" the oldest song, "ronda"
+   * a round, "Equipo A/B" the teams. Kept about as long as the English in
+   * the one-line slots at 390px.
+   */
+  es: {
+    loading: "Cargando…",
+
+    round: "Ronda",
+    endGame: "Terminar",
+
+    prompt: {
+      revealed: "De la más antigua a la más nueva: el orden real",
+      phones: "Cada quien ordena en su celular. Mueve una carta aquí y la tuya también cuenta",
+      solo: "La más antigua arriba. Arrastra las cartas para ordenarlas y luego revela",
+      unsure: "¿No estás seguro? Revela igual: adivinar también cuenta.",
+    },
+
+    cardAria: (title, position, total) => `${title}, posición ${position} de ${total}. Usa las flechas para moverla.`,
+    rankAria: (rank) => `Puesto ${rank}`,
+    cardLetterAria: (letter) => `Carta ${letter}`,
+    fromPlaylists: (names) => (names.length > 1 ? `Playlists de ${names.join(" y ")}` : `Playlist de ${names[0]}`),
+    yours: (slot) => `tú: ${slot}.º`,
+
+    room: {
+      reconnect: "Reconectar",
+      connecting: (code) => `Conectando a la sala ${code}…`,
+      noPhones: (code) => `Sala ${code} · ningún celular todavía`,
+      lockedIn: (code, locked, total) =>
+        `Sala ${code} · ${locked} de ${total} ${total === 1 ? "celular confirmó" : "celulares confirmaron"}`,
+    },
+
+    reveal: "Revelar los años →",
+
+    phone: {
+      here: " (aquí)",
+      didntPlay: "no jugó",
+      didntLock: "no confirmó",
+      fullOrder: (points) => `orden completo +${points}`,
+      oldestRight: (points) => `acertó la más antigua +${points}`,
+      noPoints: "sin puntos",
+    },
+
+    nextRound: "Siguiente ronda →",
+    seeFinalScores: "Ver el marcador final →",
+
+    result: {
+      allRight: "Todas las cartas en su lugar",
+      partial: (inPlace, total, oldest) => `${inPlace} de ${total} en su lugar · la más antigua ${oldest ? "✓" : "✗"}`,
+      untouched: "Quedó como se repartió: arrastra las cartas en la próxima ronda para sumar puntos.",
+      awarded: (points, name) => `+${points} pts → ${name}`,
+      fullOrderMissed: (points) => `Orden completo +${points}: esta vez no`,
+      whoCalled: (points) => `¿Quién acertó el orden completo? (+${points} pts)`,
+      oldestLabel: (points) => `Canción más antigua +${points}`,
+      notThisTime: "esta vez no",
+      oldestAwarded: (points, name) => `+${points} pt → ${name}`,
+    },
+
+    gameOver: "Fin del juego",
+    finalScores: "Marcador final",
+    resultSubtitle: (playlist) => `Orden por año · ${playlist}`,
+    pts: "pts",
+    playAgain: "Jugar de nuevo →",
+    saveResults: "Guardar resultado",
+    copyMix: "Copiar la mezcla",
+    mixCopied: "Copiado ✓",
+    mixAria: "La playlist mezclada, lista para copiar",
+    mixedNextGame: "Próximo juego: cada quien trae su playlist →",
+    qrCaption: "Escanea para crear tu juego",
+
+    scoreboard: "Marcador",
+
+    teams: {
+      names: SETUP_COPY.es.teams.names,
+      tie: "Empate",
+      wins: (team) => `Gana el ${team}`,
+      ptsEach: "pts c/u",
+      vs: (team, total) => `vs ${team} ${total}`,
+    },
+
+    challenge: {
+      againstBody: "Las mismas canciones, en el mismo orden que el juego de tu amigo.",
+    },
+
+    daily: {
+      playlistName: (n) => `Reto del día #${n}`,
+      title: (n) => `Reto #${n}`,
+      scoreLine: (score, size) => `${score}/${size} en su lugar`,
+      body: "Las mismas cinco canciones para todos hoy. Manda tus cuadritos: sin spoilers.",
+      share: "Compartir mi resultado",
+      copied: "Copiado ✓",
+      tomorrow: "Mañana hay cinco nuevas.",
+      gridAria: (score, size) => `${score} de ${size} en su lugar`,
     },
   },
 };

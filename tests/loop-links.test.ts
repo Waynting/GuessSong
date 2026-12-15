@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import {
   LOOP_CTA_LABEL,
   LOOP_FOOTER_LABEL,
+  LOOP_LABELS,
   LOOP_QR_CAPTION,
   LOOP_SURFACES,
   arrivedFrom,
@@ -166,6 +167,15 @@ describe("the loop's three sentences", () => {
     // wordmark from the one line whose job is to say the name; two would
     // drop whatever sat between them, silently.
     expect(LOOP_FOOTER_LABEL.split("GuessSong")).toHaveLength(2);
+    // And in every language the join pages render it in.
+    for (const [locale, labels] of Object.entries(LOOP_LABELS)) {
+      expect(labels.footer.split("GuessSong"), locale).toHaveLength(2);
+      expect(labels.cta.trim(), locale).not.toBe("");
+      expect(labels.footer, locale).not.toMatch(/[\r\n]/);
+    }
+    expect(LOOP_LABELS.en).toEqual({ cta: LOOP_CTA_LABEL, footer: LOOP_FOOTER_LABEL });
+    expect(LOOP_LABELS.zh.cta).not.toBe(LOOP_LABELS.en.cta);
+    expect(LOOP_LABELS.pt.cta).not.toBe(LOOP_LABELS.en.cta);
   });
 
   it("keep the QR caption short enough to sit beside the code on the result card", () => {

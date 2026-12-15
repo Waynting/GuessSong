@@ -186,7 +186,7 @@ describe("what the help says", () => {
         expect(playlistHelp(code, locale)).toEqual({
           step: PLAYLIST_HELP_TOPICS[topic].step[locale],
           label: PLAYLIST_HELP_TOPICS[topic].label[locale],
-          href: playlistHelpHref(topic),
+          href: playlistHelpHref(topic, locale),
         });
       }
     }

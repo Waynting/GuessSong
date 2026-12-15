@@ -19,6 +19,7 @@ import type { OrderRoundView } from "@/lib/buzzer-protocol";
 import { showDragCue } from "@/lib/order-game";
 import { useCardDrag } from "@/lib/use-card-drag";
 import { CardGrip } from "@/components/card-grip";
+import { fillJoin, type JoinCopy } from "@/lib/join-copy";
 
 const ART_PLACEHOLDER =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%231a1a1a'/%3E%3Ccircle cx='100' cy='100' r='40' fill='%23222'/%3E%3Ccircle cx='100' cy='100' r='10' fill='%23111'/%3E%3C/svg%3E";
@@ -28,9 +29,11 @@ export interface OrderPhoneProps {
   playerId: string;
   connected: boolean;
   onLock: (round: number, ids: string[]) => void;
+  /** The phone's language, from the page (`JOIN_COPY`) — not the host's payload. */
+  copy: JoinCopy;
 }
 
-export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProps) {
+export function OrderPhone({ view, playerId, connected, onLock, copy }: OrderPhoneProps) {
   // Keyed by the round and the deal, so a re-deal of the same index (the
   // host's page reloaded) starts over rather than keeping ids that are gone.
   const dealKey = `${view.round}:${view.cards.map((c) => c.id).join(",")}`;
@@ -58,7 +61,7 @@ export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProp
   return (
     <section className="flex flex-1 flex-col gap-3">
       <p className="px-1 text-center text-xs uppercase tracking-widest text-muted-foreground">
-        {revealed ? "Oldest to newest — the real order" : "Oldest on top · drag into order"}
+        {revealed ? copy.orderHeadRevealed : copy.orderHeadArrange}
       </p>
 
       <div ref={cardDrag.listRef} role="list" className="flex flex-col gap-2">
@@ -74,7 +77,11 @@ export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProp
               key={id}
               role="listitem"
               tabIndex={revealed ? undefined : 0}
-              aria-label={revealed ? `${card.title}, rank ${i + 1}` : `${card.title}, position ${i + 1} of ${shown.length}. Arrow keys move it.`}
+              aria-label={
+                revealed
+                  ? fillJoin(copy.orderCardRank, { title: card.title, n: i + 1 })
+                  : fillJoin(copy.orderCardPosition, { title: card.title, n: i + 1, total: shown.length })
+              }
               onPointerDown={(e) => cardDrag.pickUp(e, id)}
               onPointerMove={cardDrag.dragMove}
               onPointerUp={cardDrag.putDown}
@@ -111,7 +118,7 @@ export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProp
               {revealed && view.reveal && (
                 <span className="flex shrink-0 flex-col items-end">
                   <span className="text-xl font-bold text-[#1DB954]">{view.reveal.years[id]}</span>
-                  {mark === "wrong" && <span className="text-[11px] text-red-400">yours #{slot + 1}</span>}
+                  {mark === "wrong" && <span className="text-[11px] text-red-400">{fillJoin(copy.orderYours, { n: slot + 1 })}</span>}
                 </span>
               )}
             </div>
@@ -127,12 +134,12 @@ export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProp
           }`}
         >
           {!result || !result.locked
-            ? "You didn't lock in this round"
+            ? copy.orderNotLocked
             : result.verdict === "exact"
-            ? `Every card right — +${result.points} pts`
+            ? fillJoin(copy.orderExact, { points: result.points })
             : result.verdict === "oldest"
-            ? `Oldest song right — +${result.points} pt`
-            : "Not this time"}
+            ? fillJoin(copy.orderOldest, { points: result.points })
+            : copy.orderMiss}
         </p>
       ) : (
         <>
@@ -142,14 +149,14 @@ export function OrderPhone({ view, playerId, connected, onLock }: OrderPhoneProp
             onClick={() => onLock(view.round, ids)}
             className="w-full rounded-xl bg-[#1DB954] py-4 text-lg font-bold text-[#04120a] transition-none active:scale-[0.98] disabled:bg-[#1a2a1a] disabled:text-[#8fd6a5]"
           >
-            {lockedNow ? "Locked in ✓" : view.mine ? "Lock in again" : "Lock in"}
+            {lockedNow ? copy.orderLockedIn : view.mine ? copy.orderLockAgain : copy.orderLock}
           </button>
           <p className="px-1 text-center text-xs text-muted-foreground">
             {lockedNow
-              ? "You can still move a card and lock in again until the years go up."
+              ? copy.orderNoteLocked
               : view.mine
-              ? "You moved a card since you locked in — lock in again to keep this order."
-              : `${view.locked.length} locked in so far.`}
+              ? copy.orderNoteMoved
+              : fillJoin(copy.orderLockedCount, { count: view.locked.length })}
           </p>
         </>
       )}

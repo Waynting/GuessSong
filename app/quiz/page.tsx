@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SetupBackdrop, SetupStyles } from "@/components/setup-chrome";
 import { ServiceNotice } from "@/components/service-notice";
 import { QUIZ_ABOUT } from "@/lib/quiz-about";
+import { QUIZ_COPY } from "@/lib/quiz-copy";
 import { QuizCreate } from "./quiz-create";
 import { QuizAboutAndFooter } from "./quiz-about";
 
@@ -21,7 +22,10 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "https://www.guessong.app";
  * root layout's canonical would otherwise be inherited here.
  */
 export const metadata: Metadata = {
-  title: "Spotify Playlist Quiz: Who Knows Your Music Taste?",
+  // "Spotify Playlist Quiz: Who Knows Your Music Taste?" — read from the copy
+  // table so the form's own `document.title` (set once the device's language
+  // is known) cannot drift from it in English.
+  title: QUIZ_COPY.en.createDocTitle,
   description:
     "Make a music taste quiz from any public Spotify playlist in seconds. Send one link; friends pick which of two songs is really yours, and a leaderboard shows who knows your taste best. Free, no login, no app.",
   keywords: [
