@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Every quiz page's tab title follows the reader's language.** `/quiz` and
+  `/q/<CODE>` kept the server's title — English on `/quiz`, the owner's
+  language on a quiz — over a page whose body had already switched. Both now
+  set `document.title` from `QUIZ_COPY`, as the board and `/q/mine` did, and
+  all four go through `quizDocTitle` (`lib/quiz-copy.ts`) instead of a
+  hand-built `| GuessSong`. `/quiz`'s metadata title is read from
+  `QUIZ_COPY.en.createDocTitle`, byte-identical to before, so the prerendered
+  page is unchanged. `tests/quiz-copy.test.ts`.
+
 ## [1.28.0] - 2026-12-09
 
 From the stats read of 2026-12-09: ~3,300 games a day, Spotify at 1,078

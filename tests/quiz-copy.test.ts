@@ -12,6 +12,7 @@ import {
   ogDescriptionFor,
   promptFor,
   quizCardCopy,
+  quizDocTitle,
   ownerClipboardText,
   ownerShareText,
   panelCaption,
@@ -292,5 +293,40 @@ describe("a lyric quiz says so everywhere the duel's rule would be", () => {
     expect(lyricFallbackNote(copy, "lyric", "lyric")).toBeNull();
     expect(lyricFallbackNote(copy, "title", "title")).toBeNull();
     expect(lyricFallbackNote(copy, "title", null)).toBeNull();
+  });
+});
+
+describe("every quiz page's tab title follows the reader", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+  const pages = [
+    "app/quiz/quiz-create.tsx",
+    "app/q/[code]/quiz-client.tsx",
+    "app/q/[code]/board/page.tsx",
+    "app/q/mine/mine-client.tsx",
+  ];
+
+  it("sets document.title through quizDocTitle on all four client pages, never a hand-built suffix", () => {
+    for (const page of pages) {
+      const source = read(page);
+      expect(source, page).toMatch(/document\.title = quizDocTitle\(/);
+      expect(source, page).not.toMatch(/\| GuessSong`/);
+    }
+  });
+
+  it("spells the root layout's title template, so a client title matches a server one", () => {
+    expect(read("app/layout.tsx")).toContain('template: "%s | GuessSong"');
+    expect(quizDocTitle("x")).toBe("x | GuessSong");
+  });
+
+  it("keeps /quiz's English title the one the page is prerendered and ranked with", () => {
+    // The form rewrites the tab on mount; in English that must be a no-op.
+    expect(QUIZ_COPY.en.createDocTitle).toBe("Spotify Playlist Quiz: Who Knows Your Music Taste?");
+    expect(read("app/quiz/page.tsx")).toMatch(/title: QUIZ_COPY\.en\.createDocTitle/);
+    expect(read("app/q/mine/page.tsx")).toMatch(/title: QUIZ_COPY\.en\.mineTitle/);
+  });
+
+  it("has a Chinese tab title for the create page that is not the English one", () => {
+    expect(QUIZ_COPY.zh.createDocTitle).not.toBe(QUIZ_COPY.en.createDocTitle);
+    expect(QUIZ_COPY.zh.createDocTitle).toMatch(/[\u4e00-\u9fff]/);
   });
 });

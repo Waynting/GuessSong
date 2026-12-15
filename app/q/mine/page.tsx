@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { QUIZ_COPY } from "@/lib/quiz-copy";
 import { QuizMine } from "./mine-client";
 
 /**
@@ -12,7 +13,8 @@ import { QuizMine } from "./mine-client";
  * route, and "mine" is not six characters, so it can never be a quiz code.
  */
 export const metadata: Metadata = {
-  title: "My quizzes",
+  // English for the first paint; the client sets the reader's language.
+  title: QUIZ_COPY.en.mineTitle,
 };
 
 export default function QuizMinePage() {

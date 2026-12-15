@@ -39,6 +39,7 @@ import {
   formatQuizDate,
   ownerClipboardText,
   ownerShareText,
+  quizDocTitle,
   quizTitle,
 } from "@/lib/quiz-copy";
 import { quizUrl, recallQuizToken } from "@/lib/quiz-session";
@@ -148,7 +149,7 @@ export default function QuizBoardPage() {
   // the site default. Nothing to restore on unmount: the whole tab is the board.
   useEffect(() => {
     if (!board) return;
-    document.title = `${quizTitle(copy, board.ownerName)} | GuessSong`;
+    document.title = quizDocTitle(quizTitle(copy, board.ownerName));
   }, [board, copy]);
 
   const url = quizUrl(code);

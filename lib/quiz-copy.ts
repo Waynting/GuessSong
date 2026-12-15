@@ -158,6 +158,13 @@ export interface QuizCopy {
   /** Under the verdict card, in place of `boardFull`: not written for a different reason. */
   previewResultNote: string;
   /* The quiz form on /quiz, before the link exists */
+  /**
+   * The tab's title on /quiz, without the brand suffix. The English half is
+   * the page's own `metadata.title` (app/quiz/page.tsx reads it from here),
+   * so the prerendered page and the phrase Google ranks it for are unchanged;
+   * the Chinese half is set by the form once the device's language is known.
+   */
+  createDocTitle: string;
   createTitle: string;
   createSubtitle: string;
   createPlaylistLabel: string;
@@ -344,6 +351,7 @@ export const QUIZ_COPY: Record<SiteLocale, QuizCopy> = {
     previewStart: "Start the preview →",
     previewSendLead: "Or send it now — this is the link your friends open.",
     previewResultNote: "Preview only — this score wasn't saved, and your friends won't see it.",
+    createDocTitle: "Spotify Playlist Quiz: Who Knows Your Music Taste?",
     createTitle: "Taste Quiz",
     createSubtitle:
       "A link your friends open to guess your taste — and find out who knows you best.",
@@ -498,6 +506,7 @@ export const QUIZ_COPY: Record<SiteLocale, QuizCopy> = {
     previewStart: "開始預覽 →",
     previewSendLead: "或是直接傳出去，朋友打開的就是這個連結。",
     previewResultNote: "這只是預覽，分數沒有存下來，朋友也看不到。",
+    createDocTitle: "歌單品味測驗：誰最懂你的音樂品味？",
     createTitle: "品味鑒定",
     createSubtitle: "做一個連結傳給朋友，讓他們猜你的歌單，看看誰最懂你。",
     createPlaylistLabel: "歌單連結",
@@ -650,6 +659,15 @@ export function lyricFallbackNote(
   requestedKind: QuizKind | null
 ): string | null {
   return requestedKind === "lyric" && kind === "title" ? copy.panelLyricFallback : null;
+}
+
+/**
+ * A quiz page's tab title, brand suffix included — the root layout's
+ * `%s | GuessSong` template, spelled out for the client pages that set
+ * `document.title` themselves and so never pass through it.
+ */
+export function quizDocTitle(title: string): string {
+  return `${title} | GuessSong`;
 }
 
 /** The card title: whose taste, or which playlist when no owner was named. */

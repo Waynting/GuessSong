@@ -29,7 +29,7 @@ import Link from "next/link";
 import { apiError, describeError, siteLocale } from "@/lib/error-messages";
 import { useErrorLocale } from "@/lib/use-error-locale";
 import { reportQuizCopy } from "@/lib/loop-client";
-import { QUIZ_COPY, fillCopy, quizTitle, relativeTime } from "@/lib/quiz-copy";
+import { QUIZ_COPY, fillCopy, quizDocTitle, quizTitle, relativeTime } from "@/lib/quiz-copy";
 import {
   listQuizTokens,
   quizUrl,
@@ -123,7 +123,7 @@ export function QuizMine() {
   }, [load]);
 
   useEffect(() => {
-    document.title = `${copy.mineTitle} | GuessSong`;
+    document.title = quizDocTitle(copy.mineTitle);
   }, [copy.mineTitle]);
 
   async function onCopy(code: string) {
