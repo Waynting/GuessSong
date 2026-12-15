@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { trackEvent, type ShareType } from "@/lib/analytics";
+import { siteLocale, type SiteLocale } from "@/lib/error-messages";
+import { useErrorLocale } from "@/lib/use-error-locale";
 
 /**
  * What was shared, and what to share instead — and the instead is always a
@@ -24,15 +26,54 @@ import { trackEvent, type ShareType } from "@/lib/analytics";
  * (`shareDestination` in lib/share-target.ts). `tests/playlist-link-copy.test.ts`
  * reads this table for all of it.
  */
-const COPY: Record<ShareType, { title: string; body: string }> = {
-  track: {
-    title: "That's a single track",
-    body: "GuessSong needs a whole playlist to build a game. Share a public playlist you made yourself — add this song to it first if you like.",
+const COPY: Record<SiteLocale, Record<ShareType, { title: string; body: string }>> = {
+  en: {
+    track: {
+      title: "That's a single track",
+      body: "GuessSong needs a whole playlist to build a game. Share a public playlist you made yourself — add this song to it first if you like.",
+    },
+    unknown: {
+      title: "Couldn't find a playlist link",
+      body: "We couldn't spot a Spotify playlist link in what you shared. In Spotify, open a playlist you made → tap ⋯ → Share → GuessSong.",
+    },
   },
-  unknown: {
-    title: "Couldn't find a playlist link",
-    body: "We couldn't spot a Spotify playlist link in what you shared. In Spotify, open a playlist you made → tap ⋯ → Share → GuessSong.",
+  zh: {
+    track: {
+      title: "這是單一首歌",
+      body: "GuessSong 需要一整份歌單才能開始遊戲。請分享一份你自己建立的公開歌單，想的話可以先把這首歌加進去。",
+    },
+    unknown: {
+      title: "找不到歌單連結",
+      body: "你分享的內容裡找不到 Spotify 歌單連結。請在 Spotify 打開你自己建立的歌單 → 點 ⋯ → 分享 → GuessSong。",
+    },
   },
+  pt: {
+    track: {
+      title: "Isso é uma música só",
+      body: "O GuessSong precisa de uma playlist inteira para montar um jogo. Compartilhe uma playlist pública que você mesmo criou — adicione esta música a ela antes, se quiser.",
+    },
+    unknown: {
+      title: "Não achamos um link de playlist",
+      body: "Não encontramos um link de playlist do Spotify no que você compartilhou. No Spotify, abra uma playlist que você criou → toque em ⋯ → Compartilhar → GuessSong.",
+    },
+  },
+};
+
+/**
+ * Under the sentence, in every case: which playlists cannot be loaded. Kept
+ * out of `COPY` because it is the one place this page may name Spotify's own
+ * playlists — as the thing not to share.
+ */
+const TIP: Record<SiteLocale, string> = {
+  en: "Tip: the playlist has to be public, and made by a person. Private playlists can't be loaded, and neither can Spotify's own — Today's Top Hits, Discover Weekly, anything called “This Is”.",
+  zh: "提示：歌單必須是公開的，而且是個人建立的。私人歌單讀不到，Spotify 官方的歌單也不行，例如 Today's Top Hits、Discover Weekly，還有名稱是「This Is」開頭的歌單。",
+  pt: "Dica: a playlist precisa ser pública e feita por uma pessoa. Playlists privadas não carregam, nem as do próprio Spotify — Today's Top Hits, Descobertas da Semana, qualquer uma chamada “This Is”.",
+};
+
+const HOME: Record<SiteLocale, string> = {
+  en: "Go to GuessSong →",
+  zh: "前往 GuessSong →",
+  pt: "Ir para o GuessSong →",
 };
 
 function readType(): ShareType {
@@ -52,7 +93,10 @@ export default function ShareUnsupportedPage() {
     trackEvent("share_unsupported", { share_type: t });
   }, []);
 
-  const copy = COPY[type ?? "unknown"];
+  // The phone that shared the link decides the language; English until the
+  // effect has read it, as on the join pages.
+  const locale = siteLocale(useErrorLocale());
+  const copy = COPY[locale][type ?? "unknown"];
 
   return (
     <>
@@ -111,14 +155,11 @@ export default function ShareUnsupportedPage() {
             {copy.body}
           </p>
           <p style={{ color: "#666", fontSize: "13px", lineHeight: 1.6, marginTop: "12px" }}>
-            Tip: the playlist has to be public, and made by a person. Private
-            playlists can&apos;t be loaded, and neither can Spotify&apos;s own —
-            Today&apos;s Top Hits, Discover Weekly, anything called &ldquo;This
-            Is&rdquo;.
+            {TIP[locale]}
           </p>
           <div style={{ marginTop: "32px" }}>
             <Link className="home-btn" href="/?utm_source=share_unsupported">
-              Go to GuessSong →
+              {HOME[locale]}
             </Link>
           </div>
         </div>

@@ -22,8 +22,9 @@ import { BuzzerButton } from "@/components/buzzer-button";
 import { useBuzzerSocket } from "@/lib/use-buzzer-socket";
 import { JOIN_WANTS_PLAYLIST_PARAM } from "@/lib/room-client";
 import { trackEvent } from "@/lib/analytics";
-import { apiError, buzzerErrorMessage, describeError, errorMessage } from "@/lib/error-messages";
+import { apiError, buzzerErrorMessage, describeError, errorMessage, siteLocale } from "@/lib/error-messages";
 import { useErrorLocale } from "@/lib/use-error-locale";
+import { JOIN_COPY, fillJoin } from "@/lib/join-copy";
 import { usePlaylistLinkCheck } from "@/lib/use-playlist-link";
 import { readStored, removeStored, writeStored } from "@/lib/host-session";
 import { LoopCtaButton, LoopFooter } from "@/components/loop-cta";
@@ -60,6 +61,7 @@ export default function BuzzPlayerPage() {
   // The player's phone, not the host's screen, decides what language this page
   // fails in — they scanned a QR and may not share a language with the host.
   const locale = useErrorLocale();
+  const copy = JOIN_COPY[siteLocale(locale)];
   // Up here with the other hooks rather than beside the form that reads it:
   // that form renders after an early return, where a hook cannot be called.
   const playlistLink = usePlaylistLinkCheck(playlistUrl, "buzz");
@@ -192,28 +194,26 @@ export default function BuzzPlayerPage() {
       <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
         <div className="flex w-full max-w-sm flex-col gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Join {code}</h1>
+            <h1 className="text-2xl font-bold">{fillJoin(copy.buzzTitle, { code })}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {wantsPlaylist
-                ? "Add your playlist and grab a buzzer — one step, and no one else sees your playlist."
-                : "Enter your name — the host's screen shows who buzzed first."}
+              {wantsPlaylist ? copy.buzzLeadPlaylist : copy.buzzLeadName}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">Your name</Label>
+            <Label htmlFor="name">{copy.buzzNameLabel}</Label>
             <Input
               id="name"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !wantsPlaylist && handleJoin()}
-              placeholder="Player name"
+              placeholder={copy.namePlaceholder}
               maxLength={24}
               autoFocus
             />
           </div>
           {wantsPlaylist && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="playlist">Your Spotify Playlist</Label>
+              <Label htmlFor="playlist">{copy.playlistLabel}</Label>
               <Input
                 id="playlist"
                 type="url"
@@ -231,7 +231,7 @@ export default function BuzzPlayerPage() {
             </div>
           )}
           <Button onClick={handleJoin} disabled={!canJoin}>
-            {submitting ? "Submitting..." : wantsPlaylist ? "Submit & Join" : "Join Room"}
+            {submitting ? copy.submitting : wantsPlaylist ? copy.submitAndJoin : copy.joinRoom}
           </Button>
           {joinError && <p className="text-sm text-destructive">{joinError}</p>}
           {/* The calmest screen on this phone: the player has just scanned a
@@ -274,12 +274,12 @@ export default function BuzzPlayerPage() {
                 joinedRef.current = false;
               }}
             >
-              Try a different name
+              {copy.differentName}
             </Button>
           )}
           {error.code === "no_answer" && (
             <Button variant="secondary" onClick={reconnect}>
-              Try again
+              {copy.tryAgain}
             </Button>
           )}
           {/* A dead end by definition — the room is gone, full or out of
@@ -296,8 +296,8 @@ export default function BuzzPlayerPage() {
       <header className="flex items-center justify-between px-1 text-sm">
         <span className="font-semibold">{name}</span>
         <span className="text-muted-foreground">
-          {connected ? `Room ${code}` : "Connecting…"}
-          {snapshot ? ` · ${snapshot.players.length} in room` : ""}
+          {connected ? fillJoin(copy.roomLabel, { code }) : copy.connecting}
+          {snapshot ? ` · ${fillJoin(copy.inRoom, { count: snapshot.players.length })}` : ""}
         </span>
       </header>
 
@@ -305,7 +305,7 @@ export default function BuzzPlayerPage() {
           this phone's own copy of the cards in place of the buzzer. A guess
           game never has one, so this page is the buzzer it always was. */}
       {snapshot?.order ? (
-        <OrderPhone view={snapshot.order} playerId={playerId} connected={connected} onLock={orderLock} />
+        <OrderPhone view={snapshot.order} playerId={playerId} connected={connected} onLock={orderLock} copy={copy} />
       ) : (
         <>
           <BuzzerButton
@@ -316,10 +316,11 @@ export default function BuzzPlayerPage() {
             playerId={playerId}
             connected={connected}
             onBuzz={buzz}
+            copy={copy}
           />
 
           <p className="px-1 text-center text-xs text-muted-foreground">
-            Buzz the moment the clip starts, then shout the answer.
+            {copy.buzzTip}
           </p>
         </>
       )}

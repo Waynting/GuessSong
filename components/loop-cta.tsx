@@ -22,12 +22,13 @@
 
 import { useEffect } from "react";
 import {
-  LOOP_CTA_LABEL,
-  LOOP_FOOTER_LABEL,
+  LOOP_LABELS,
   loopHref,
   type LoopSurface,
 } from "@/lib/loop-links";
 import { reportLoopClick, reportLoopImpression } from "@/lib/loop-client";
+import { siteLocale } from "@/lib/error-messages";
+import { useErrorLocale } from "@/lib/use-error-locale";
 
 /**
  * The behaviour, without any opinion about how it looks.
@@ -59,9 +60,13 @@ export function useLoopSurface(
   };
 }
 
-// The wordmark is bolded; everything around it comes from the one declared
-// string, so the footer cannot drift from the label the rest of the loop uses.
-const [footerPrefix, footerSuffix] = LOOP_FOOTER_LABEL.split("GuessSong");
+/**
+ * The loop's two sentences in this phone's language. English on the server
+ * and the first paint (`useErrorLocale`), so the join pages hydrate clean.
+ */
+function useLoopLabels() {
+  return LOOP_LABELS[siteLocale(useErrorLocale())];
+}
 
 /**
  * The quiet one. A line of text at the bottom of a page saying what this is.
@@ -72,6 +77,9 @@ const [footerPrefix, footerSuffix] = LOOP_FOOTER_LABEL.split("GuessSong");
  */
 export function LoopFooter({ surface }: { surface: LoopSurface }) {
   const { href, onClick } = useLoopSurface(surface);
+  // The wordmark is bolded; everything around it comes from the one declared
+  // string, so the footer cannot drift from the label the rest of the loop uses.
+  const [footerPrefix, footerSuffix] = useLoopLabels().footer.split("GuessSong");
   return (
     <p className="pt-2 text-center text-xs text-muted-foreground">
       <a
@@ -91,13 +99,14 @@ export function LoopFooter({ surface }: { surface: LoopSurface }) {
  * The loud one. Shown at the moments a player has just finished doing
  * something and is looking at a screen with nothing left on it.
  *
- * Says `LOOP_CTA_LABEL` unless a caller has a reason to differ — the quiz
+ * Says the loop's button label (`LOOP_LABELS`, `LOOP_CTA_LABEL` in English)
+ * in the phone's language unless a caller has a reason to differ — the quiz
  * result does, because its link lands on the quiz's own page (`/quiz`) and
  * is read in the taker's language.
  */
 export function LoopCtaButton({
   surface,
-  children = LOOP_CTA_LABEL,
+  children,
   /**
    * When false the button keeps its space and stops existing for the user.
    *
@@ -113,6 +122,7 @@ export function LoopCtaButton({
   active?: boolean;
 }) {
   const { href, onClick } = useLoopSurface(surface, active);
+  const label = useLoopLabels().cta;
   return (
     <a
       href={href}
@@ -123,7 +133,7 @@ export function LoopCtaButton({
         active ? "opacity-100 hover:opacity-90" : "pointer-events-none opacity-0"
       }`}
     >
-      {children}
+      {children ?? label}
     </a>
   );
 }

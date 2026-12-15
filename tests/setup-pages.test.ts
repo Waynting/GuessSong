@@ -395,8 +395,12 @@ describe("the FAQ on / is one list, rendered twice", () => {
 describe("the loop says one thing", () => {
   it("has its carriers read the three sentences from lib/loop-links.ts", () => {
     const cta = code(read("components/loop-cta.tsx"));
-    expect(cta).toMatch(/children = LOOP_CTA_LABEL/);
-    expect(cta).toMatch(/LOOP_FOOTER_LABEL\.split\("GuessSong"\)/);
+    // Through LOOP_LABELS since 2026-12-15, whose `en` is the two constants:
+    // the join pages follow the phone's language.
+    expect(cta).toMatch(/LOOP_LABELS\[siteLocale\(useErrorLocale\(\)\)\]/);
+    expect(cta).toMatch(/\{children \?\? label\}/);
+    expect(cta).toMatch(/useLoopLabels\(\)\.footer\.split\("GuessSong"\)/);
+    expect(code(read("lib/loop-links.ts"))).toMatch(/en: \{ cta: LOOP_CTA_LABEL, footer: LOOP_FOOTER_LABEL \}/);
     const qr = code(read("components/loop-qr.tsx"));
     // The caption defaults to the loop's sentence; the order page passes its
     // Portuguese one for a /pt game (lib/order-copy.ts, whose `en` is it).
