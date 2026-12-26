@@ -393,6 +393,31 @@ after it against each other, not against the week before.
 
 ---
 
+### Added 2026-12-26 — the day-by-day block, first in the report
+
+Every other line in the report is a sum over the window, and a sum cannot show
+a step. On 2026-12-15 games fell 40% in one day and first-time hosts from
+Google 50% (Bing and external referrers held), and the 7-day report read as an
+ordinary week for eleven days. It was found by running the report thirty times
+and subtracting.
+
+The block is printed above the surface table whatever window was asked for
+(`scripts/daily-trend.mjs`, `tests/daily-trend.test.ts`):
+
+- **One row per UTC day KV still holds** — games, repeat hosts, first-time
+  hosts, and those split into `google` and everything else. The scan already
+  reads every day, so the rows outside the window cost nothing.
+- **The last seven complete days against the seven before**, today left out of
+  both, flagged when games or either arrival row moved 20% or more
+  (`STEP_RATIO`). It needs fourteen complete days.
+
+Read it before anything below it. A step on one day is a release or a search
+update; a slope is a season. One arrival row moving alone is that source; all
+of them moving is the site. **Counters live 30 days, so the days before a step
+are gone a month after it** — the comparison is only there while it is read.
+`other` is first-time hosts less Google's, so it includes pages that sent no
+arrival at all.
+
 ## 6. Every figure here is a floor
 
 This is the section that matters. **The failure mode is reading a low number as

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`npm run stats` opens with a day-by-day block** — one row per UTC day KV
+  still holds (games, repeat hosts, first-time hosts, Google's share of them),
+  whatever window was asked for, under a line comparing the last seven
+  complete days with the seven before and flagging a move of 20% or more.
+  A window's totals hid the 2026-12-15 step (games −40%, Google first-timers
+  −50% in one day) for eleven days. `scripts/daily-trend.mjs`, pure, with
+  `tests/daily-trend.test.ts`; `docs/viral-loop.md` §5.
 - **The site in four languages: English, Traditional Chinese, Brazilian
   Portuguese and Spanish.** Every copy table in `lib/` carries all four, typed
   so a missing line does not compile:

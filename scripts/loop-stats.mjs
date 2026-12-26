@@ -45,7 +45,8 @@
 
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { USAGE, parseWindow, utcDay } from "./stats-window.mjs";
+import { MAX_DAYS, USAGE, parseWindow, utcDay } from "./stats-window.mjs";
+import { TREND_METRICS, dailyRows, formatDailyTrend } from "./daily-trend.mjs";
 
 const PREFIX = "loop:stats:";
 
@@ -226,6 +227,13 @@ const window = new Set(bucketsFor(days));
 /** metric -> total, and the set of days that recorded anything at all. */
 const totals = new Map();
 const liveDays = new Set();
+/**
+ * day -> metric -> count for the day-by-day block, kept for every day the
+ * scan returned and not only the window: the scan already read them, and the
+ * days outside the window are the ones a step is measured against.
+ */
+const trendDays = new Map();
+const trendMetrics = new Set(TREND_METRICS);
 
 keys.forEach((key, i) => {
   const rest = key.slice(PREFIX.length);
@@ -233,10 +241,14 @@ keys.forEach((key, i) => {
   if (firstColon === -1) return;
   const day = rest.slice(0, firstColon);
   const metric = rest.slice(firstColon + 1);
-  if (!window.has(day)) return;
 
   const count = Number(values[i] ?? 0);
   if (!Number.isFinite(count)) return;
+  if (trendMetrics.has(metric)) {
+    if (!trendDays.has(day)) trendDays.set(day, new Map());
+    trendDays.get(day).set(metric, count);
+  }
+  if (!window.has(day)) return;
   if (metric === "live") {
     if (count > 0) liveDays.add(day);
     return;
@@ -245,6 +257,11 @@ keys.forEach((key, i) => {
 });
 
 const get = (metric) => totals.get(metric) ?? 0;
+
+/** Rows for every day KV can still hold, oldest first. */
+function dailyRowsFor(perDay) {
+  return dailyRows(perDay, bucketsFor(MAX_DAYS));
+}
 
 const surfaces = [
   ...new Set(
@@ -267,6 +284,13 @@ if (liveDays.size === 0) {
       "not a result — a real zero still bumps the liveness marker.\n"
   );
 }
+
+// First, above every total: the totals below cannot show a step, only this can.
+const trendLines = formatDailyTrend(
+  dailyRowsFor(trendDays),
+  utcDay(new Date())
+);
+if (trendLines.length > 0) console.log(`${trendLines.join("\n")}\n`);
 
 console.log("Surface            shown    followed     rate");
 console.log("─".repeat(48));
