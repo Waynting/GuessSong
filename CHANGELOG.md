@@ -48,6 +48,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `lib/changelog-es.ts`, every release change for change.
 - **The saved result image and the Taste Card follow the game's language.**
 
+### Fixed
+
+- **`/` no longer answers a Portuguese, Spanish or Chinese request with
+  `noindex`.** `/pt` (since 2026-11-17), `/es` and `/zh/play` (since
+  2026-12-15) carried `robots: { index: false, follow: true }`, and
+  `middleware.ts` serves their HTML under the address `/` — so the home page
+  itself said `noindex, follow` to any crawl whose top Accept-Language was one
+  of the three (verified on production 2026-12-26; English and header-less
+  requests, Googlebot's default, got `index, follow`). The canonical on `/`
+  already folds the twins into `/`; the three `robots` lines are gone and
+  `tests/setup-copy.test.ts` pins their absence. Shipped as a correctness fix:
+  games fell ~40% and first-time hosts from Google ~50% in one step on
+  2026-12-15, but `/pt` ran for four weeks with this tag and no drop, so it is
+  not shown to be the cause — Search Console is what can say.
+
 ### Known gaps
 
 - The pt and es text — and the zh guides — were machine-translated with no
@@ -58,8 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   混合歌單模式; the Chinese setup page and the new pages call it 每個人的歌單.
 - Video-call menu labels in the three translated video-call guides were
   written from memory of those apps, not checked against them.
-- Not checked in production: that Vercel's edge keeps `Vary: Accept-Language`
-  for the `/zh/play` and `/es` twins (the existing note about `/pt` applies).
+- Vercel's edge does **not** pass `Vary: Accept-Language` on `/` (checked
+  2026-12-26: the response varies on the RSC headers and `accept-encoding`
+  only). Each header still got its own language, so the rewrite is decided
+  before the cache; a shared cache downstream of Vercel is not told.
 
 ## [1.28.0] - 2026-12-09
 

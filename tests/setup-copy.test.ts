@@ -268,7 +268,7 @@ describe("rootLocaleFor", () => {
     }
     const page = read("app/es/page.tsx");
     expect(page).toMatch(/<SetupPage locale="es" guideTitles=\{guideNavTitles\("es"\)\} \/>/);
-    expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
+    expect(page).not.toMatch(/robots:/);
     expect(page).toMatch(/alternates: \{ canonical: "\/" \}/);
     expect(read("middleware.ts")).toMatch(/es: "\/es",/);
     expect(read("app/robots.ts")).not.toMatch(/"\/es"/);
@@ -334,7 +334,7 @@ describe("middleware.ts", () => {
     expect(rootLocaleFor("en,zh;q=0.9")).toBe("en");
     const page = read("app/zh/play/page.tsx");
     expect(page).toMatch(/<SetupPage locale="zh" guideTitles=\{guideNavTitles\("zh"\)\} \/>/);
-    expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
+    expect(page).not.toMatch(/robots:/);
     expect(page).toMatch(/alternates: \{ canonical: "\/" \}/);
   });
 
@@ -359,8 +359,10 @@ describe("middleware.ts", () => {
 describe("the /pt route", () => {
   const pt = read("app/pt/page.tsx");
 
-  it("is noindex, follow, with its canonical on `/`", () => {
-    expect(pt).toMatch(/robots: \{ index: false, follow: true \}/);
+  it("has its canonical on `/` and no noindex, which `/` would serve too", () => {
+    // middleware.ts answers `/` with this HTML, so a robots override here is
+    // one on the home page for any crawl whose top language is Portuguese.
+    expect(pt).not.toMatch(/robots:/);
     expect(pt).toMatch(/alternates: \{ canonical: "\/" \}/);
   });
 
@@ -373,7 +375,7 @@ describe("the /pt route", () => {
     }
   });
 
-  it("is neither disallowed (a crawler must read the noindex) nor in the sitemap", async () => {
+  it("is neither disallowed (a crawler must read the canonical) nor in the sitemap", async () => {
     expect(read("app/robots.ts")).not.toMatch(/["']\/pt/);
     // The content pages under /pt are in the sitemap since 2026-12-15; `/pt` itself is not.
     const sitemap = (await import("@/app/sitemap")).default();

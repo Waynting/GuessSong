@@ -13,16 +13,16 @@ import { SetupPage } from "../setup-page";
  * from the first byte — no English flash, which is what kept the full-site
  * localisation in `docs/decisions.md` rejected.
  *
- * `noindex` with the canonical on `/`: it must never compete with `/` for the
- * English phrase `/` ranks for. `follow` stays on so the links it carries
- * still count. Not in `app/robots.ts`'s disallow list, because a crawler that
- * cannot fetch the page cannot read the `noindex` either.
+ * The canonical on `/` is what folds it into `/` in search, and there must be
+ * no `noindex` beside it: this HTML is also what `/` itself answers a
+ * Portuguese reader with, so a `noindex` here is one on the home page for any
+ * crawl that sends that header. Not in `app/robots.ts`'s disallow list,
+ * because a crawler that cannot fetch the page cannot read the canonical.
  */
 export const metadata: Metadata = {
   title: { absolute: "Adivinhe a música — jogo de festa grátis com playlists do Spotify | GuessSong" },
   description:
     "Toque um trecho e adivinhe a música. O GuessSong é um jogo gratuito que transforma qualquer playlist do Spotify num quiz musical para festas — sem login, sem app, sem cadastro.",
-  robots: { index: false, follow: true },
   alternates: { canonical: "/" },
 };
 

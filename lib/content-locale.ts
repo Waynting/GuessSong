@@ -16,7 +16,7 @@ import { socialMetadata } from "@/lib/page-metadata";
  * `contentMetadata` builds a page's canonical and alternates; the sitemap
  * builds its clusters from `languageAlternates` too.
  *
- * `/` itself is not in this scheme: `/pt` and `/es` are `noindex` twins that
+ * `/` itself is not in this scheme: `/pt` and `/es` are twins, canonical on `/`, that
  * `middleware.ts` serves at `/`, and only `/` and `/zh` are a cluster.
  */
 export const CONTENT_LOCALES = ["en", "zh", "pt", "es"] as const;
