@@ -18,8 +18,8 @@
  * same branch since 2026-12-15: `/zh/play`, kept apart from `/zh`, which is
  * the natively written landing page and stays indexable. Spanish is `/es`. The URL stays
  * `/`, the HTML is Portuguese from the first byte, and Googlebot (English)
- * gets today's `/` unchanged. `/pt` is `noindex` with a canonical to `/`, so
- * it never competes with `/` in search. `docs/decisions.md` has the
+ * gets today's `/` unchanged. `/pt` carries a canonical to `/` and no
+ * `noindex`, which would be served at `/` as well. `docs/decisions.md` has the
  * rejected-localisation row this partially reopens.
  *
  * ## Rules

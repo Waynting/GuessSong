@@ -36,7 +36,7 @@ type EntryOptions = Pick<Entry, "changeFrequency" | "priority" | "lastModified">
  * entry names must itself be in the sitemap, carrying the identical set.
  *
  * `path` is the English one. The landing page is the one cluster of two
- * (`/` and `/zh`): `/pt` and `/es` are `noindex` twins served at `/`.
+ * (`/` and `/zh`): `/pt` and `/es` are twins served at `/`, canonical there.
  */
 function languageCluster(
   path: string,
